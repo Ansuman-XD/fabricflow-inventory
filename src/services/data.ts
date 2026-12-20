@@ -272,7 +272,7 @@ function makeSnapshot(state: DemoStore, user: DemoUser): DemoSnapshot {
   const allowedLotIds = new Set(assignments.map((assignment) => assignment.lotId));
   const lots = owner ? state.lots : state.lots.filter((lot) => allowedLotIds.has(lot.id));
   const workerIds = new Set(owner ? state.workers.map((worker) => worker.id) : workerId ? [workerId] : []);
-  const pieces = owner ? state.pieces : state.pieces;
+  const pieces = owner ? state.pieces : state.pieces.filter((piece) => lots.some((lot) => lot.id === piece.lotId));
   return {
     user,
     suppliers: owner ? state.suppliers : [],
@@ -299,7 +299,7 @@ function makeSnapshot(state: DemoStore, user: DemoUser): DemoSnapshot {
     productionEntries: owner ? state.productionEntries : state.productionEntries.filter((entry) => entry.workerId === workerId),
     stores: state.stores,
     pieces,
-    challans: state.challans,
+    challans: owner ? state.challans : [],
     productionHistory: owner ? state.productionHistory : state.productionHistory.filter((item) => item.workerId === workerId),
     ...(owner ? { revenueHistory: state.revenueHistory } : {}),
     auditLog: owner ? state.auditLog : [],
@@ -469,6 +469,36 @@ export function unlockClosedLot(lotId: string): void {
   if (!lot || lot.status !== "Closed") throw new Error("Only a closed lot can be unlocked.");
   lot.status = "Planned";
   audit(state, user, "Lot unlocked with owner approval", lot.id);
+  persist(state);
+}
+
+export function completeLot(lotId: string): number {
+  const state = readStore();
+  const user = requireOwner(state);
+  const lot = state.lots.find((item) => item.id === lotId);
+  if (!lot || lot.status === "Closed") throw new Error("This lot cannot be completed.");
+  if (lot.piecesCompleted <= 0) throw new Error("Record completed pieces before completing this lot.");
+  const existing = new Set(state.pieces.map((piece) => piece.serial));
+  let created = 0;
+  for (let index = 1; index <= lot.piecesCompleted; index += 1) {
+    const serial = `SKU-${lot.id}-${String(index).padStart(6, "0")}`;
+    if (existing.has(serial)) continue;
+    state.pieces.push({ serial, lotId: lot.id, designId: lot.designId, size: (["XS", "S", "M", "L", "XL"] as const)[(index - 1) % 5] ?? "M", status: "In Stock" });
+    created += 1;
+  }
+  lot.status = "Completed";
+  audit(state, user, "Lot completed and barcoded", `${lot.id} · ${created} new serial labels`);
+  persist(state);
+  return created;
+}
+
+export function closeLot(lotId: string): void {
+  const state = readStore();
+  const user = requireOwner(state);
+  const lot = state.lots.find((item) => item.id === lotId);
+  if (!lot || lot.status !== "Completed") throw new Error("Only a completed lot can be closed.");
+  lot.status = "Closed";
+  audit(state, user, "Lot closed and locked", lot.id);
   persist(state);
 }
 
