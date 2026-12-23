@@ -148,7 +148,7 @@ function StitchTrackApp() {
     window.addEventListener("online", updateOnline);
     window.addEventListener("offline", updateOnline);
     window.addEventListener("beforeinstallprompt", handleInstall);
-    void import("@/services/pwa").then(({ registerOfflineApp }) => registerOfflineApp());
+      void import("@/services/pwa").then(({ registerOfflineApp }) => registerOfflineApp());
     return () => {
       window.removeEventListener("online", updateOnline);
       window.removeEventListener("offline", updateOnline);
@@ -174,7 +174,7 @@ function StitchTrackApp() {
     event.preventDefault();
     const values = formValues(event);
     try {
-      signIn(values.username ?? "", values.password ?? "");
+      signIn(values["username"] ?? "", values["password"] ?? "");
       setSnapshot(getDemoSnapshot());
       setSection("Dashboard");
       toast.success("Welcome to StitchTrack");
@@ -383,7 +383,7 @@ function DashboardPage({ snapshot, period, setPeriod, onNavigate, openModal }: {
   const tasks = snapshot.assignments.filter((assignment) => assignment.workerId === snapshot.user.workerId);
 
   return <div className="page-stack dashboard-page">
-    <PageHeading eyebrow="YOUR STUDIO · OVERVIEW" title="{title}" description="" actions={<><div className="date-stamp"><CalendarDays size={15} />{new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short" }).format(new Date())}</div><Button variant="outline" className="button-muted" onClick={() => openModal("production")}><Plus size={16} /> Add production</Button></>} />
+    <PageHeading eyebrow="YOUR STUDIO · OVERVIEW" title={`Good ${new Date().getHours() < 12 ? "morning" : "afternoon"}, ${snapshot.user.name.split(" ")[0]}.`} description={isOwner ? "A clear view of every roll, run and finished piece in your studio." : "Your own assigned work, right where you need it."} actions={<><div className="date-stamp"><CalendarDays size={15} />{new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short" }).format(new Date())}</div><Button variant="outline" className="button-muted" onClick={() => openModal("production")}><Plus size={16} /> Add production</Button></>} />
     <div className="dashboard-welcome"><div className="welcome-leaf"><Sparkles size={19} /></div><div><h2>Good {new Date().getHours() < 12 ? "morning" : "afternoon"}, {snapshot.user.name.split(" ")[0]} <span>✦</span></h2><p>{isOwner ? "Your workshop has a good rhythm today. Here's what is moving." : "Your own assigned work, right where you need it."}</p></div><div className="welcome-date"><span>THIS WEEK</span><strong>{activeLots} active runs</strong></div></div>
     <section className="kpi-grid" aria-label="Studio overview">
       <KpiCard icon={<Boxes size={17} />} label="Fabric in stock" value={`${compact(totalStock)} m`} note={`${snapshot.fabrics.length} fabrics · all in meters`} tone="green" trend="↑ 8.4%" />
@@ -558,7 +558,7 @@ function SettingsPage({ snapshot, onReset, installPrompt, showInstall }: { snaps
 }
 
 function DemoModal({ modal, snapshot, onClose, onSubmit, error }: { modal: Exclude<ModalName, null>; snapshot: DemoSnapshot; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; error: string }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const modalContent: Record<Exclude<ModalName, null>, { title: string; eyebrow: string; description: string; submit: string }> = {
     purchase: { title: "Record a fabric purchase", eyebrow: "INVENTORY · RECEIVING", description: "One invoice, as many rolls as you received.", submit: "Add rolls to stock" },
     opening: { title: "Count your opening stock", eyebrow: "INVENTORY · FIRST COUNT", description: "Add a physical count in meters for a fresh start.", submit: "Save opening count" },
@@ -609,5 +609,5 @@ function swatchColor(type: string): string {
 }
 
 function formValues(event: FormEvent<HTMLFormElement>): Record<string, string> {
-  return Object.fromEntries(new FormData(event.currentTarget).entries().map(([key, value]) => [key, String(value)]));
+  return Object.fromEntries(Array.from(new FormData(event.currentTarget).entries(), ([key, value]) => [key, String(value)]));
 }
