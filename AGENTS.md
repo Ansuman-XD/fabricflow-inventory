@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Browser-only app data
+- Keep application storage and domain operations in `src/services`; UI files never access browser storage directly so local demo data stays replaceable as one layer.
