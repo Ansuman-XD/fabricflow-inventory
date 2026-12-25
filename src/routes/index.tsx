@@ -92,19 +92,87 @@ import { HemmingTab, TrimsAccessoriesTab } from "@/components/workflow/Phase5For
 import { FinalQcTab, IroningTab, ReworkTab } from "@/components/workflow/Phase6Forms";
 import { TaggingTab } from "@/components/workflow/Phase7Forms";
 
-type Section = "Dashboard" | "Inventory" | "Lots & designs" | "Production" | "Performance" | "Dispatch" | "Reports" | "Settings";
+type NavGroup = "HOME" | "INVENTORY" | "LOTS & DESIGNS" | "PRODUCTION" | "DISPATCH" | "OFFICE";
+type Section =
+  | "Today's work"
+  | "Fabric"
+  | "Leftovers"
+  | "Trims & accessories"
+  | "Fabric checking"
+  | "Suppliers"
+  | "Lots & designs"
+  | "Stage board"
+  | "Layering & cutting"
+  | "Bundles"
+  | "Daily log"
+  | "Hold queue"
+  | "Hemming"
+  | "Final QC"
+  | "Rework"
+  | "Ironing"
+  | "Tagging"
+  | "Dispatch & labels"
+  | "Performance"
+  | "Reports"
+  | "Settings";
 type ModalName = "purchase" | "opening" | "lot" | "assignment" | "production" | "issue" | "dispatch" | "reconcile" | null;
 
-const navigation: { name: Section; group: string; icon: typeof Activity }[] = [
-  { name: "Dashboard", group: "WORKSPACE", icon: BarChart3 },
-  { name: "Inventory", group: "WORKSPACE", icon: Boxes },
-  { name: "Lots & designs", group: "WORKSPACE", icon: Layers3 },
-  { name: "Production", group: "WORKSPACE", icon: ClipboardList },
-  { name: "Performance", group: "PEOPLE", icon: Users },
-  { name: "Dispatch", group: "FULFILMENT", icon: Truck },
-  { name: "Reports", group: "FULFILMENT", icon: FileBarChart2 },
-  { name: "Settings", group: "ACCOUNT", icon: Settings2 },
+const GROUP_LABELS: Record<NavGroup, string> = {
+  HOME: "Home",
+  INVENTORY: "Inventory",
+  "LOTS & DESIGNS": "Lots & designs",
+  PRODUCTION: "Production",
+  DISPATCH: "Dispatch",
+  OFFICE: "Office",
+};
+
+const navigation: { name: Section; group: NavGroup; icon: typeof Activity; ownerOnly?: boolean; number?: number }[] = [
+  { name: "Today's work", group: "HOME", icon: BarChart3 },
+  { name: "Fabric", group: "INVENTORY", icon: Boxes },
+  { name: "Leftovers", group: "INVENTORY", icon: Package },
+  { name: "Trims & accessories", group: "INVENTORY", icon: Sparkles },
+  { name: "Fabric checking", group: "INVENTORY", icon: ClipboardCheck, ownerOnly: true },
+  { name: "Suppliers", group: "INVENTORY", icon: Factory, ownerOnly: true },
+  { name: "Lots & designs", group: "LOTS & DESIGNS", icon: Layers3 },
+  { name: "Stage board", group: "PRODUCTION", icon: Activity, number: 1 },
+  { name: "Layering & cutting", group: "PRODUCTION", icon: Layers3, number: 2 },
+  { name: "Bundles", group: "PRODUCTION", icon: Package, number: 3 },
+  { name: "Daily log", group: "PRODUCTION", icon: ClipboardList, number: 4 },
+  { name: "Hold queue", group: "PRODUCTION", icon: AlertCircle, number: 5 },
+  { name: "Hemming", group: "PRODUCTION", icon: Shirt, number: 6 },
+  { name: "Final QC", group: "PRODUCTION", icon: CheckCircle2, number: 7 },
+  { name: "Rework", group: "PRODUCTION", icon: RefreshCcw, number: 8 },
+  { name: "Ironing", group: "PRODUCTION", icon: PackageCheck, number: 9 },
+  { name: "Tagging", group: "PRODUCTION", icon: ScanLine, number: 10 },
+  { name: "Dispatch & labels", group: "DISPATCH", icon: Truck },
+  { name: "Performance", group: "OFFICE", icon: Users, ownerOnly: true },
+  { name: "Reports", group: "OFFICE", icon: FileBarChart2, ownerOnly: true },
+  { name: "Settings", group: "OFFICE", icon: Settings2, ownerOnly: true },
 ];
+
+const screenHelp: Record<Section, string> = {
+  "Today's work": "See stock, open work orders and pending work.",
+  Fabric: "See fabric in stock and record new purchases.",
+  Leftovers: "See leftover fabric that can be used again.",
+  "Trims & accessories": "Manage buttons, threads, lining and other items.",
+  "Fabric checking": "Check new fabric for colour and damage before use.",
+  Suppliers: "Add and edit fabric suppliers.",
+  "Lots & designs": "Create designs and work orders.",
+  "Stage board": "See how many pieces are at each step.",
+  "Layering & cutting": "Issue fabric to a work order and record cut pieces.",
+  Bundles: "Group cut pieces by size and give them to a karigar.",
+  "Daily log": "Record stitched pieces, defects and wastage.",
+  "Hold queue": "Give replacement fabric to pieces with a fabric defect.",
+  Hemming: "Finish hems and attach buttons and trims.",
+  "Final QC": "Check each piece. Pass it or send it back.",
+  Rework: "Finish repairs on pieces that failed QC.",
+  Ironing: "Press and fold pieces that passed QC.",
+  Tagging: "Give each finished piece its serial number.",
+  "Dispatch & labels": "Print labels, send pieces to stores and confirm receipt.",
+  Performance: "See each worker's output and quality.",
+  Reports: "Download Excel reports.",
+  Settings: "Sign out, install the app or reset demo data.",
+};
 
 const periods = [
   { label: "Today", days: 1 },
@@ -149,7 +217,8 @@ export const Route = createFileRoute("/")({
 
 function StitchTrackApp() {
   const [snapshot, setSnapshot] = useState<DemoSnapshot | null | undefined>(undefined);
-  const [section, setSection] = useState<Section>("Dashboard");
+  const [section, setSection] = useState<Section>("Today's work");
+  const [openGroup, setOpenGroup] = useState<NavGroup | null>("HOME");
   const [period, setPeriod] = useState(30);
   const [modal, setModal] = useState<ModalName>(null);
   const [error, setError] = useState("");
@@ -180,6 +249,15 @@ function StitchTrackApp() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!mobileMenu) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenu(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenu]);
+
   const transact = (action: () => unknown, message: string) => {
     try {
       action();
@@ -200,7 +278,7 @@ function StitchTrackApp() {
     try {
       signIn(values["username"] ?? "", values["password"] ?? "");
       setSnapshot(getDemoSnapshot());
-      setSection("Dashboard");
+      setSection("Today's work");
       toast.success("Welcome to StitchTrack");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to sign in.");
@@ -210,7 +288,7 @@ function StitchTrackApp() {
   const doSignOut = () => {
     signOut();
     setSnapshot(null);
-    setSection("Dashboard");
+    setSection("Today's work");
     setError("");
   };
 
@@ -274,19 +352,19 @@ function StitchTrackApp() {
   }
 
   const isOwner = snapshot.user.role === "owner";
-  const allowedNavigation = navigation.filter((item) => isOwner || !["Performance", "Reports", "Settings"].includes(item.name));
+  const allowedNavigation = navigation.filter((item) => isOwner || !item.ownerOnly);
+  const activeItem = allowedNavigation.find((item) => item.name === section) ?? allowedNavigation[0]!;
+  const activeSection = activeItem.name;
   const navGroups = [...new Set(allowedNavigation.map((item) => item.group))];
-  const titleCopy: Record<Section, string> = {
-    Dashboard: "Your floor, at a glance.",
-    Inventory: "Every meter accounted for.",
-    "Lots & designs": "From style sheet to finished run.",
-    Production: "Small steps, beautifully tracked.",
-    Performance: "A clearer picture of the work.",
-    Dispatch: "Out the door, accounted for.",
-    Reports: "Good records make good decisions.",
-    Settings: "Your workspace, your way.",
+  const lowStock = snapshot.fabrics.some((fabric) => fabric.stockMeters < fabric.lowStockThreshold);
+
+  const navigateTo = (next: Section) => {
+    const target = allowedNavigation.find((item) => item.name === next);
+    if (!target) return;
+    setSection(target.name);
+    setOpenGroup(target.group);
+    setMobileMenu(false);
   };
-  const visibleNav = mobileNav ? allowedNavigation.filter((item) => ["Dashboard", "Inventory", "Production", "Dispatch"].includes(item.name)) : allowedNavigation;
 
   return (
     <div className="app-shell">
@@ -294,16 +372,76 @@ function StitchTrackApp() {
       <aside className={classNames("sidebar", mobileMenu && "sidebar-open")}>
         <div className="brand-lockup"><div className="brand-mark"><Factory size={19} strokeWidth={2.2} /></div><span>stitch<span className="brand-light">track</span><sup>®</sup></span></div>
         <div className="workspace-switch"><div className="workspace-avatar">M</div><div className="workspace-copy"><strong>Meridian Studio</strong><span>Production floor</span></div><ChevronDown size={15} /></div>
-        <nav className="main-nav" aria-label="Main navigation">
-          {navGroups.map((group) => (
-            <div className="nav-group" key={group}>
-              <p className="nav-label">{group}</p>
-              {allowedNavigation.filter((item) => item.group === group).map((item) => {
-                const Icon = item.icon;
-                return <button key={item.name} className={classNames("nav-item", section === item.name && "nav-item-active")} onClick={() => { setSection(item.name); setMobileMenu(false); }}><Icon size={17} strokeWidth={1.85} /><span>{item.name}</span>{item.name === "Inventory" && snapshot.fabrics.some((fabric) => fabric.stockMeters < fabric.lowStockThreshold) && <i className="nav-dot" />}</button>;
-              })}
-            </div>
-          ))}
+        <nav className="main-nav" aria-label="Main navigation" style={{ overflowY: "auto", flex: 1 }}>
+          {navGroups.map((group) => {
+            const items = allowedNavigation.filter((item) => item.group === group);
+            const isSingle = items.length === 1;
+            const isOpen = openGroup === group;
+            if (isSingle) {
+              const item = items[0]!;
+              const Icon = item.icon;
+              return (
+                <div className="nav-group" key={group}>
+                  <button
+                    type="button"
+                    className={classNames("nav-item", activeSection === item.name && "nav-item-active")}
+                    aria-current={activeSection === item.name ? "page" : undefined}
+                    onClick={() => navigateTo(item.name)}
+                  >
+                    <Icon size={17} strokeWidth={1.85} />
+                    <span>{item.name}</span>
+                  </button>
+                </div>
+              );
+            }
+            return (
+              <div className="nav-group" key={group}>
+                <button
+                  type="button"
+                  className="nav-label"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenGroup((prev) => (prev === group ? null : group))}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    width: "100%",
+                    padding: "0.45rem 0.65rem",
+                    marginBottom: "0.2rem",
+                    borderRadius: "0.5rem",
+                    background: isOpen ? "#edf2e9" : "#f5f7f3",
+                    color: isOpen ? "#173a2c" : "#4b554e",
+                    fontWeight: 650,
+                    border: "1px solid #e2e7df",
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                    {group}
+                    {group === "INVENTORY" && lowStock && <i className="nav-dot" />}
+                  </span>
+                  {isOpen ? <ChevronDown size={15} strokeWidth={2.2} /> : <ChevronRight size={15} strokeWidth={2.2} />}
+                </button>
+                {isOpen && items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      type="button"
+                      key={item.name}
+                      className={classNames("nav-item", activeSection === item.name && "nav-item-active")}
+                      aria-current={activeSection === item.name ? "page" : undefined}
+                      onClick={() => navigateTo(item.name)}
+                    >
+                      <Icon size={17} strokeWidth={1.85} />
+                      <span>{item.number ? `${item.number} ${item.name}` : item.name}</span>
+                      {item.name === "Fabric" && lowStock && <i className="nav-dot" />}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
         </nav>
         <div className="sidebar-bottom">
           <div className="help-card"><div className="help-card-icon"><CircleHelp size={17} /></div><strong>Need a hand?</strong><span>Explore the getting started guide.</span><button onClick={() => toast.info("Your StitchTrack team can help you get started.")}>Open help <ArrowRight size={13} /></button></div>
@@ -314,25 +452,34 @@ function StitchTrackApp() {
       {mobileMenu && <button className="sidebar-scrim" aria-label="Close menu" onClick={() => setMobileMenu(false)} />}
       <div className="main-column">
         <header className="topbar">
-          <div className="topbar-left"><button className="icon-button mobile-menu-button" aria-label="Open menu" onClick={() => setMobileMenu(true)}><Menu size={19} /></button><div className="breadcrumbs"><span>Workspace</span><ChevronRight size={14} /><strong>{section}</strong></div></div>
-          <div className="topbar-right"><div className={classNames("online-pill", !online && "offline-pill")}><span />{online ? "All changes saved" : "Working offline"}</div><button className="icon-button" aria-label="Search the workspace" onClick={() => { setSection("Inventory"); document.getElementById("inventory-search")?.focus(); }}><Search size={18} /></button><button className="topbar-avatar" aria-label={`${snapshot.user.name} account`} onClick={doSignOut}>{snapshot.user.name.split(" ").map((part) => part[0]).join("")}</button></div>
+          <div className="topbar-left"><button className="icon-button mobile-menu-button" aria-label="Open menu" onClick={() => setMobileMenu(true)}><Menu size={19} /></button><div className="breadcrumbs"><span>{GROUP_LABELS[activeItem.group]}</span><ChevronRight size={14} /><strong>{activeItem.name}</strong></div></div>
+          <div className="topbar-right"><div className={classNames("online-pill", !online && "offline-pill")}><span />{online ? "All changes saved" : "Working offline"}</div><button className="icon-button" aria-label="Search the workspace" onClick={() => { navigateTo("Fabric"); window.setTimeout(() => document.getElementById("inventory-search")?.focus(), 50); }}><Search size={18} /></button><button className="topbar-avatar" aria-label={`${snapshot.user.name} account`} onClick={doSignOut}>{snapshot.user.name.split(" ").map((part) => part[0]).join("")}</button></div>
         </header>
 
         <main className="page-content">
-          {section === "Dashboard" && <DashboardPage snapshot={snapshot} period={period} setPeriod={setPeriod} onNavigate={setSection} openModal={setModal} />}
-          {section === "Inventory" && <InventoryPage snapshot={snapshot} search={search} setSearch={setSearch} openModal={setModal} transact={transact} />}
-          {section === "Lots & designs" && <LotsPage snapshot={snapshot} openModal={setModal} transact={transact} />}
-          {section === "Production" && <ProductionPage snapshot={snapshot} openModal={setModal} transact={transact} onGoToLabels={(lotId) => { if (lotId) setLabelLotFilter(lotId); setSection("Dispatch"); }} />}
-          {section === "Performance" && <PerformancePage snapshot={snapshot} period={period} setPeriod={setPeriod} />}
-          {section === "Dispatch" && <DispatchPage snapshot={snapshot} openModal={setModal} initialLot={labelLotFilter} />}
-          {section === "Reports" && <ReportsPage snapshot={snapshot} period={period} setPeriod={setPeriod} />}
-          {section === "Settings" && <SettingsPage snapshot={snapshot} onReset={() => { try { resetDemoData(); window.location.reload(); } catch (caught) { toast.error(caught instanceof Error ? caught.message : "Unable to reset the demo."); } }} installPrompt={installPrompt} showInstall={showInstall} />}
+          {activeSection === "Today's work" && <DashboardPage snapshot={snapshot} period={period} setPeriod={setPeriod} onNavigate={navigateTo} openModal={setModal} />}
+          {activeSection === "Fabric" && <FabricPage snapshot={snapshot} search={search} setSearch={setSearch} openModal={setModal} transact={transact} />}
+          {activeSection === "Leftovers" && <div className="page-stack"><PageHeading eyebrow="INVENTORY" title="Leftovers" description={screenHelp.Leftovers} /><LeftoversTab snapshot={snapshot} /></div>}
+          {activeSection === "Trims & accessories" && <div className="page-stack"><PageHeading eyebrow="INVENTORY" title="Trims & accessories" description={screenHelp["Trims & accessories"]} /><TrimsAccessoriesTab snapshot={snapshot} transact={transact} /></div>}
+          {activeSection === "Fabric checking" && <div className="page-stack"><PageHeading eyebrow="INVENTORY" title="Fabric checking" description={screenHelp["Fabric checking"]} actions={<Button className="button-primary" onClick={() => setModal("purchase")}><Plus size={16} /> Record purchase</Button>} /><FabricCheckingTab snapshot={snapshot} transact={transact} /></div>}
+          {activeSection === "Suppliers" && <div className="page-stack"><PageHeading eyebrow="INVENTORY" title="Suppliers" description={screenHelp.Suppliers} /><SuppliersTab snapshot={snapshot} transact={transact} /></div>}
+          {activeSection === "Lots & designs" && <LotsPage snapshot={snapshot} openModal={setModal} transact={transact} />}
+          {activeSection === "Stage board" && <div className="page-stack"><PageHeading eyebrow="PRODUCTION · 1" title="Stage board" description={screenHelp["Stage board"]} /><StageBoardTab snapshot={snapshot} /></div>}
+          {activeSection === "Layering & cutting" && <div className="page-stack"><PageHeading eyebrow="PRODUCTION · 2" title="Layering & cutting" description={screenHelp["Layering & cutting"]} /><LayeringCuttingTab snapshot={snapshot} transact={transact} /></div>}
+          {activeSection === "Bundles" && <div className="page-stack"><PageHeading eyebrow="PRODUCTION · 3" title="Bundles" description={screenHelp.Bundles} /><BundlesTab snapshot={snapshot} transact={transact} /></div>}
+          {activeSection === "Daily log" && <DailyLogPage snapshot={snapshot} openModal={setModal} />}
+          {activeSection === "Hold queue" && <div className="page-stack"><PageHeading eyebrow="PRODUCTION · 5" title="Hold queue" description={screenHelp["Hold queue"]} /><HoldQueueTab snapshot={snapshot} transact={transact} /></div>}
+          {activeSection === "Hemming" && <div className="page-stack"><PageHeading eyebrow="PRODUCTION · 6" title="Hemming" description={screenHelp.Hemming} /><HemmingTab snapshot={snapshot} transact={transact} /></div>}
+          {activeSection === "Final QC" && <div className="page-stack"><PageHeading eyebrow="PRODUCTION · 7" title="Final QC" description={screenHelp["Final QC"]} /><FinalQcTab snapshot={snapshot} transact={transact} /></div>}
+          {activeSection === "Rework" && <div className="page-stack"><PageHeading eyebrow="PRODUCTION · 8" title="Rework" description={screenHelp.Rework} /><ReworkTab snapshot={snapshot} transact={transact} /></div>}
+          {activeSection === "Ironing" && <div className="page-stack"><PageHeading eyebrow="PRODUCTION · 9" title="Ironing" description={screenHelp.Ironing} /><IroningTab snapshot={snapshot} transact={transact} /></div>}
+          {activeSection === "Tagging" && <div className="page-stack"><PageHeading eyebrow="PRODUCTION · 10" title="Tagging" description={screenHelp.Tagging} /><TaggingTab snapshot={snapshot} transact={transact} onGoToLabels={(lotId) => { if (lotId) setLabelLotFilter(lotId); navigateTo("Dispatch & labels"); }} /></div>}
+          {activeSection === "Dispatch & labels" && <DispatchPage snapshot={snapshot} openModal={setModal} initialLot={labelLotFilter} />}
+          {activeSection === "Performance" && <PerformancePage snapshot={snapshot} period={period} setPeriod={setPeriod} />}
+          {activeSection === "Reports" && <ReportsPage snapshot={snapshot} period={period} setPeriod={setPeriod} />}
+          {activeSection === "Settings" && <SettingsPage snapshot={snapshot} onReset={() => { try { resetDemoData(); window.location.reload(); } catch (caught) { toast.error(caught instanceof Error ? caught.message : "Unable to reset the demo."); } }} installPrompt={installPrompt} showInstall={showInstall} />}
         </main>
       </div>
-
-      <nav className="mobile-tabs" aria-label="Quick navigation">
-        {visibleNav.map((item) => { const Icon = item.icon; return <button key={item.name} className={classNames(section === item.name && "mobile-tab-active")} onClick={() => setSection(item.name)}><Icon size={19} strokeWidth={section === item.name ? 2.2 : 1.8} /><span>{item.name === "Lots & designs" ? "Lots" : item.name}</span></button>; })}
-      </nav>
       {modal === "lot" ? (
         <WorkOrderDialog snapshot={snapshot} onClose={() => { setModal(null); setError(""); }} transact={transact} />
       ) : modal === "purchase" ? (
@@ -408,7 +555,7 @@ function DashboardPage({ snapshot, period, setPeriod, onNavigate, openModal }: {
   const tasks = snapshot.assignments.filter((assignment) => assignment.workerId === snapshot.user.workerId);
 
   return <div className="page-stack dashboard-page">
-    <PageHeading eyebrow="YOUR STUDIO · OVERVIEW" title={`Good ${new Date().getHours() < 12 ? "morning" : "afternoon"}, ${snapshot.user.name.split(" ")[0]}.`} description={isOwner ? "A clear view of every roll, run and finished piece in your studio." : "Your own assigned work, right where you need it."} actions={<><div className="date-stamp"><CalendarDays size={15} />{new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short" }).format(new Date())}</div><Button variant="outline" className="button-muted" onClick={() => openModal("production")}><Plus size={16} /> Add production</Button></>} />
+    <PageHeading eyebrow="HOME" title="Today's work" description={screenHelp["Today's work"]} actions={<><div className="date-stamp"><CalendarDays size={15} />{new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short" }).format(new Date())}</div><Button variant="outline" className="button-muted" onClick={() => openModal("production")}><Plus size={16} /> Add production</Button></>} />
     <div className="dashboard-welcome"><div className="welcome-leaf"><Sparkles size={19} /></div><div><h2>Good {new Date().getHours() < 12 ? "morning" : "afternoon"}, {snapshot.user.name.split(" ")[0]} <span>✦</span></h2><p>{isOwner ? "Your workshop has a good rhythm today. Here's what is moving." : "Your own assigned work, right where you need it."}</p></div><div className="welcome-date"><span>THIS WEEK</span><strong>{activeLots} active runs</strong></div></div>
     <section className="kpi-grid" aria-label="Studio overview">
       <KpiCard icon={<Boxes size={17} />} label="Fabric in stock" value={`${compact(totalStock)} m`} note={`${snapshot.fabrics.length} fabrics · all in meters`} tone="green" trend="↑ 8.4%" />
@@ -421,15 +568,15 @@ function DashboardPage({ snapshot, period, setPeriod, onNavigate, openModal }: {
 
     <section className="analytics-grid">
       <div className="panel chart-panel"><div className="panel-heading"><div><span className="eyebrow">SHOP FLOOR PULSE</span><h3>Production &amp; wastage</h3></div><PeriodPicker value={period} onChange={setPeriod} /></div><div className="chart-legend"><span><i className="legend-dot legend-forest" />Pieces made</span><span><i className="legend-dot legend-sage" />Wastage (m)</span><span className="chart-note">A little over the last {period} days</span></div><div className="chart-wrap chart-wrap-tall"><ResponsiveContainer width="100%" height="100%"><AreaChart data={daily} margin={{ top: 10, right: 4, left: -18, bottom: 0 }}><defs><linearGradient id="piecesFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.19} /><stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0} /></linearGradient><linearGradient id="wasteFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-2)" stopOpacity={0.17} /><stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0} /></linearGradient></defs><CartesianGrid strokeDasharray="3 5" vertical={false} stroke="var(--border)" /><XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} dy={9} minTickGap={23} /><YAxis yAxisId="pieces" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} /><YAxis yAxisId="meters" orientation="right" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} /><Tooltip content={<ChartTip suffix=" pieces / meters" />} /><Area yAxisId="pieces" type="monotone" dataKey="output" name="Pieces made" stroke="var(--chart-1)" fill="url(#piecesFill)" strokeWidth={2.3} /><Area yAxisId="meters" type="monotone" dataKey="wastage" name="Wastage" stroke="var(--chart-2)" fill="url(#wasteFill)" strokeWidth={2} /></AreaChart></ResponsiveContainer></div><div className="chart-footnote"><span><span className="footnote-green" />Numbers are a blend of real-time work and demo history</span><button onClick={() => onNavigate("Reports")}>See production report <ArrowRight size={14} /></button></div></div>
-      <div className="panel chart-panel usage-panel"><div className="panel-heading"><div><span className="eyebrow">FABRIC MIX</span><h3>Usage by type</h3></div><button className="more-button" aria-label="Fabric usage details" onClick={() => onNavigate("Inventory")}><MoreHorizontal size={19} /></button></div><div className="donut-chart"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={usageByType} dataKey="value" nameKey="name" innerRadius="65%" outerRadius="91%" paddingAngle={3} stroke="var(--card)" strokeWidth={3}>{usageByType.map((item, index) => <Cell key={item.name} fill={`var(--chart-${(index % 5) + 1})`} />)}</Pie><Tooltip content={<ChartTip suffix=" pcs used" />} /></PieChart></ResponsiveContainer><div className="donut-center"><strong>{compact(totalStock)}</strong><span>meters in stock</span></div></div><div className="usage-legend">{usageByType.slice(0, 4).map((item, index) => <span key={item.name}><i style={{ backgroundColor: `var(--chart-${(index % 5) + 1})` }} />{item.name}<small>{compact(item.value)} pcs</small></span>)}</div></div>
+      <div className="panel chart-panel usage-panel"><div className="panel-heading"><div><span className="eyebrow">FABRIC MIX</span><h3>Usage by type</h3></div><button className="more-button" aria-label="Fabric usage details" onClick={() => onNavigate("Fabric")}><MoreHorizontal size={19} /></button></div><div className="donut-chart"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={usageByType} dataKey="value" nameKey="name" innerRadius="65%" outerRadius="91%" paddingAngle={3} stroke="var(--card)" strokeWidth={3}>{usageByType.map((item, index) => <Cell key={item.name} fill={`var(--chart-${(index % 5) + 1})`} />)}</Pie><Tooltip content={<ChartTip suffix=" pcs used" />} /></PieChart></ResponsiveContainer><div className="donut-center"><strong>{compact(totalStock)}</strong><span>meters in stock</span></div></div><div className="usage-legend">{usageByType.slice(0, 4).map((item, index) => <span key={item.name}><i style={{ backgroundColor: `var(--chart-${(index % 5) + 1})` }} />{item.name}<small>{compact(item.value)} pcs</small></span>)}</div></div>
     </section>
 
     <section className="dashboard-lower-grid"><div className="panel"><div className="panel-heading"><div><span className="eyebrow">THE WORK IN MOTION</span><h3>{isOwner ? "Active work orders" : "Your assigned work"}</h3></div><button className="text-action" onClick={() => onNavigate("Lots & designs")}>All work orders <ArrowRight size={14} /></button></div><div className="work-order-list">{(isOwner ? recentLots : snapshot.lots).slice(0, 4).map((lot) => <LotRow key={lot.id} lot={lot} snapshot={snapshot} />)}{recentLots.length === 0 && <EmptyState title="A clear floor ahead" detail="No open work orders need attention." icon={<Shirt size={19} />} />}</div></div>
-      <div className="panel"><div className="panel-heading"><div><span className="eyebrow">MATERIALS TO WATCH</span><h3>Stock watch</h3></div><button className="text-action" onClick={() => onNavigate("Inventory")}>View inventory <ArrowRight size={14} /></button></div><div className="stock-watch-list">{lowStock.length ? lowStock.slice(0, 4).map((fabric) => <div className="stock-watch-item" key={fabric.id}><div className="swatch" style={{ background: swatchColor(fabric.type) }} /><div className="stock-watch-name"><strong>{fabric.name}</strong><span>{fabric.type} · {fabric.color}</span></div><div className="stock-watch-amount"><strong>{Math.round(fabric.stockMeters)} m</strong><span>Low stock</span></div></div>) : <EmptyState title="Stock looks healthy" detail="All fabrics are above their minimum level." icon={<CheckCircle2 size={19} />} />}</div></div>
+      <div className="panel"><div className="panel-heading"><div><span className="eyebrow">MATERIALS TO WATCH</span><h3>Stock watch</h3></div><button className="text-action" onClick={() => onNavigate("Fabric")}>View inventory <ArrowRight size={14} /></button></div><div className="stock-watch-list">{lowStock.length ? lowStock.slice(0, 4).map((fabric) => <div className="stock-watch-item" key={fabric.id}><div className="swatch" style={{ background: swatchColor(fabric.type) }} /><div className="stock-watch-name"><strong>{fabric.name}</strong><span>{fabric.type} · {fabric.color}</span></div><div className="stock-watch-amount"><strong>{Math.round(fabric.stockMeters)} m</strong><span>Low stock</span></div></div>) : <EmptyState title="Stock looks healthy" detail="All fabrics are above their minimum level." icon={<CheckCircle2 size={19} />} />}</div></div>
     </section>
 
     <section className="dashboard-bottom-grid"><div className="panel performance-mini"><div className="panel-heading"><div><span className="eyebrow">TEAM PULSE</span><h3>Pieces out today</h3></div><button className="more-button" onClick={() => onNavigate("Performance")} aria-label="Open team performance"><ArrowRight size={17} /></button></div><div className="mini-bars">{workerOutput.map((worker, index) => <div className="mini-bar-row" key={worker.name}><span>{worker.name}</span><div className="mini-bar-track"><i style={{ width: `${Math.min(100, (worker.pieces / (workerOutput[0]?.pieces || 1)) * 100)}%`, opacity: 1 - index * 0.1 }} /></div><strong>{worker.pieces}</strong></div>)}</div><button className="panel-bottom-link" onClick={() => onNavigate("Performance")}>Full team performance <ArrowRight size={14} /></button></div>
-      <div className="panel recent-dispatch-panel"><div className="panel-heading"><div><span className="eyebrow">ON THE ROAD</span><h3>Recent dispatches</h3></div><button className="text-action" onClick={() => onNavigate("Dispatch")}>See all <ArrowRight size={14} /></button></div><div className="dispatch-mini-list">{snapshot.challans.slice(0, 3).map((challan) => { const store = snapshot.stores.find((item) => item.id === challan.storeId); return <div className="dispatch-mini-row" key={challan.id}><div className="dispatch-icon"><Truck size={16} /></div><div><strong>{store?.name ?? "Store"}</strong><span>{challan.id} · {dateLabel(challan.date)}</span></div><div className="dispatch-mini-count"><strong>{challan.serials.length}</strong><span>pieces</span></div></div>; })}</div></div>
+      <div className="panel recent-dispatch-panel"><div className="panel-heading"><div><span className="eyebrow">ON THE ROAD</span><h3>Recent dispatches</h3></div><button className="text-action" onClick={() => onNavigate("Dispatch & labels")}>See all <ArrowRight size={14} /></button></div><div className="dispatch-mini-list">{snapshot.challans.slice(0, 3).map((challan) => { const store = snapshot.stores.find((item) => item.id === challan.storeId); return <div className="dispatch-mini-row" key={challan.id}><div className="dispatch-icon"><Truck size={16} /></div><div><strong>{store?.name ?? "Store"}</strong><span>{challan.id} · {dateLabel(challan.date)}</span></div><div className="dispatch-mini-count"><strong>{challan.serials.length}</strong><span>pieces</span></div></div>; })}</div></div>
     </section>
     <div className="page-tail"><span>StitchTrack demo workspace</span><span>All quantities in meters · Currency in INR</span></div>
   </div>;
@@ -451,7 +598,7 @@ function LotRow({ lot, snapshot }: { lot: Lot; snapshot: DemoSnapshot }) {
   return <div className="work-order-row"><div className="lot-symbol"><Shirt size={17} /></div><div className="lot-main"><div className="lot-title-row"><strong>{design?.name ?? "Design"}</strong><span className={`status-badge ${lot.status === "In Progress" ? "status-in-progress" : lot.status === "Planned" ? "status-planned" : lot.status === "Completed" ? "status-completed" : "status-closed"}`}>{lot.status}</span></div><span>{lot.id} <i /> Due {dateLabel(lot.dueDate)} <i /> {assigned} {assigned === 1 ? "assignment" : "assignments"}</span><div className="lot-progress"><i style={{ width: `${percent}%` }} /></div></div><div className="lot-count"><strong>{lot.piecesCompleted}<span>/{lot.target}</span></strong><small>pieces</small></div></div>;
 }
 
-function InventoryPage({ snapshot, search, setSearch, openModal, transact }: { snapshot: DemoSnapshot; search: string; setSearch: (value: string) => void; openModal: (modal: ModalName) => void; transact: (action: () => unknown, message: string) => void }) {
+function FabricPage({ snapshot, search, setSearch, openModal, transact }: { snapshot: DemoSnapshot; search: string; setSearch: (value: string) => void; openModal: (modal: ModalName) => void; transact: (action: () => unknown, message: string) => void }) {
   const isOwner = snapshot.user.role === "owner";
   const [fabricModal, setFabricModal] = useState<{ open: boolean; fabric: DemoSnapshot["fabrics"][number] | null }>({ open: false, fabric: null });
   const fabrics = snapshot.fabrics.filter((fabric) =>
@@ -460,40 +607,13 @@ function InventoryPage({ snapshot, search, setSearch, openModal, transact }: { s
   const totalStock = snapshot.fabrics.reduce((sum, fabric) => sum + fabric.stockMeters, 0);
   const totalValue = snapshot.fabrics.reduce((sum, fabric) => sum + fabric.stockMeters * (fabric.ratePerMeter ?? 0), 0);
   return <div className="page-stack">
-    <PageHeading eyebrow="MATERIALS · INVENTORY" title="Stock, without the guesswork." description="Every roll, colour and meter in one considered view." actions={<>{isOwner && <Button variant="outline" className="button-muted" onClick={() => setFabricModal({ open: true, fabric: null })}><Plus size={16} /> Add fabric</Button>}{isOwner && <Button variant="outline" className="button-muted" onClick={() => openModal("opening")}><ClipboardCheck size={16} /> Opening stock</Button>}<Button className="button-primary" onClick={() => openModal(isOwner ? "purchase" : "issue")}><Plus size={16} />{isOwner ? "Record purchase" : "Issue fabric"}</Button></>} />
+    <PageHeading eyebrow="INVENTORY" title="Fabric" description={screenHelp.Fabric} actions={<>{isOwner && <Button variant="outline" className="button-muted" onClick={() => setFabricModal({ open: true, fabric: null })}><Plus size={16} /> Add fabric</Button>}{isOwner && <Button variant="outline" className="button-muted" onClick={() => openModal("opening")}><ClipboardCheck size={16} /> Opening stock</Button>}<Button className="button-primary" onClick={() => openModal(isOwner ? "purchase" : "issue")}><Plus size={16} />{isOwner ? "Record purchase" : "Issue fabric"}</Button></>} />
     <div className="inventory-summary"><div><span className="summary-icon"><Boxes size={18} /></span><span><small>TOTAL FABRIC ON HAND</small><strong>{compact(totalStock)} <i>meters</i></strong></span></div><span className="summary-separator" /><div><span className="summary-icon summary-icon-amber"><AlertCircle size={18} /></span><span><small>NEEDS A REORDER</small><strong>{snapshot.fabrics.filter((fabric) => fabric.stockMeters < fabric.lowStockThreshold).length} <i>fabrics below minimum</i></strong></span></div>{isOwner && <><span className="summary-separator" /><div><span className="summary-icon summary-icon-blue"><Wallet size={18} /></span><span><small>INVENTORY VALUE · EST.</small><strong>{money(totalValue)} <i>at current rates</i></strong></span></div></>}</div>
-    <Tabs defaultValue="fabric">
-      <TabsList>
-        <TabsTrigger value="fabric">Fabric</TabsTrigger>
-        <TabsTrigger value="leftovers">Leftovers</TabsTrigger>
-        <TabsTrigger value="trims">Trims &amp; accessories</TabsTrigger>
-        {isOwner && <TabsTrigger value="checking">Fabric checking</TabsTrigger>}
-        {isOwner && <TabsTrigger value="suppliers">Suppliers</TabsTrigger>}
-      </TabsList>
-      <TabsContent value="fabric" className="page-stack">
-        <div className="panel fabric-table-panel"><div className="table-heading"><div><span className="eyebrow">FABRIC ROLLS</span><h3>Fabric stock <span className="count-pill">{fabrics.length} fabrics</span></h3></div><div className="table-tools"><label className="search-box"><Search size={15} /><input id="inventory-search" value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder="Search fabrics" /></label><button className="filter-button" onClick={() => toast.message("Showing all fabric types")}><Filter size={15} /> Filters</button></div></div>
-          <div className="table-scroll"><table className="data-table"><thead><tr><th>FABRIC</th><th>CATEGORY &amp; SPEC</th><th>SUPPLIER</th><th>ROLLS</th><th>IN STOCK</th>{isOwner && <th>RATE / M</th>}<th>STOCK LEVEL</th>{isOwner && <th></th>}</tr></thead><tbody>{fabrics.map((fabric) => { const supplier = snapshot.suppliers.find((item) => item.id === fabric.supplierId); const rolls = snapshot.rolls.filter((item) => item.fabricId === fabric.id); const low = fabric.stockMeters < fabric.lowStockThreshold; const percent = Math.min(100, Math.round((fabric.stockMeters / (fabric.lowStockThreshold * 2.5)) * 100)); return <tr key={fabric.id}><td><div className="fabric-cell"><div className="swatch swatch-large" style={{ background: swatchColor(fabric.type) }} /><div><strong>{fabric.name}</strong><span>{fabric.color} · {fabric.shade}</span></div></div></td><td><span className="table-main-text">{fabric.category}{fabric.pattern ? ` · ${fabric.pattern}` : ""}</span><span className="table-sub-text">{fabric.type} · {fabric.gsm} GSM</span></td><td><span className="table-main-text">{supplier ? `${supplier.code} · ${supplier.name}` : (isOwner ? "—" : "On file")}</span><span className="table-sub-text">{supplier?.city ?? ""}</span></td><td><strong className="table-main-text">{rolls.length}</strong><span className="table-sub-text">individual rolls</span></td><td><strong className={classNames("table-main-text", low && "low-stock-value")}>{fabric.stockMeters.toLocaleString("en-IN", { maximumFractionDigits: 1 })}<small> m</small></strong><span className="table-sub-text">min. {fabric.lowStockThreshold} m</span></td>{isOwner && <td><span className="table-main-text">{money(fabric.ratePerMeter ?? 0)}</span><span className="table-sub-text">per meter</span></td>}<td><div className="stock-level"><div className="level-track"><i className={low ? "level-low" : ""} style={{ width: `${percent}%` }} /></div><span className={low ? "stock-low-tag" : "stock-ok-tag"}>{low ? "Reorder" : "Healthy"}</span></div></td>{isOwner && <td><button className="text-action" onClick={() => setFabricModal({ open: true, fabric })}>Edit</button></td>}</tr>; })}</tbody></table></div>
-          <div className="table-pagination"><span>Showing <strong>{fabrics.length}</strong> of {snapshot.fabrics.length} fabrics</span><div><button aria-label="Previous page" disabled><ChevronLeft size={16} /></button><button className="current-page">1</button><button aria-label="Next page" disabled><ChevronRight size={16} /></button></div></div>
-        </div>
-        <div className="inventory-lower-grid"><div className="panel roll-panel"><div className="panel-heading"><div><span className="eyebrow">ROLL BY ROLL</span><h3>Recently received</h3></div><button className="text-action" onClick={() => isOwner ? openModal("purchase") : openModal("issue")}>{isOwner ? "Add a purchase" : "Issue fabric"} <ArrowRight size={14} /></button></div><div className="roll-list">{snapshot.rolls.slice(0, 5).map((roll) => { const fabric = snapshot.fabrics.find((item) => item.id === roll.fabricId); return <div key={roll.id} className="roll-row"><div className="roll-barcode"><Package size={16} /></div><div className="roll-meta"><strong>{roll.id}</strong><span>{fabric?.name ?? "Fabric"} · {roll.invoiceNo}</span></div><div className="roll-meters"><strong>{roll.remainingMeters} m</strong><span>of {roll.originalMeters} m</span></div></div>; })}</div></div><div className="panel accessory-panel"><div className="panel-heading"><div><span className="eyebrow">THE FINISHING TOUCHES</span><h3>Accessories stock</h3></div><button className="more-button" aria-label="Accessory stock options" onClick={() => toast.info("Accessory counts are part of the seeded demo stock.")}><MoreHorizontal size={19} /></button></div><div className="accessory-grid">{snapshot.accessories.map((item) => <div className="accessory-item" key={item.id}><div className="accessory-icon"><Package size={15} /></div><div><strong>{item.name}</strong><span>{item.quantity.toLocaleString("en-IN")} {item.unit} <i>·</i> min {item.threshold}</span></div></div>)}</div></div></div>
-      </TabsContent>
-      <TabsContent value="leftovers">
-        <LeftoversTab snapshot={snapshot} />
-      </TabsContent>
-      <TabsContent value="trims">
-        <TrimsAccessoriesTab snapshot={snapshot} transact={transact} />
-      </TabsContent>
-      {isOwner && (
-        <TabsContent value="checking">
-          <FabricCheckingTab snapshot={snapshot} transact={transact} />
-        </TabsContent>
-      )}
-      {isOwner && (
-        <TabsContent value="suppliers">
-          <SuppliersTab snapshot={snapshot} transact={transact} />
-        </TabsContent>
-      )}
-    </Tabs>
+    <div className="panel fabric-table-panel"><div className="table-heading"><div><span className="eyebrow">FABRIC ROLLS</span><h3>Fabric stock <span className="count-pill">{fabrics.length} fabrics</span></h3></div><div className="table-tools"><label className="search-box"><Search size={15} /><input id="inventory-search" value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder="Search fabrics" /></label><button className="filter-button" onClick={() => toast.message("Showing all fabric types")}><Filter size={15} /> Filters</button></div></div>
+      <div className="table-scroll"><table className="data-table"><thead><tr><th>FABRIC</th><th>CATEGORY &amp; SPEC</th><th>SUPPLIER</th><th>ROLLS</th><th>IN STOCK</th>{isOwner && <th>RATE / M</th>}<th>STOCK LEVEL</th>{isOwner && <th></th>}</tr></thead><tbody>{fabrics.map((fabric) => { const supplier = snapshot.suppliers.find((item) => item.id === fabric.supplierId); const rolls = snapshot.rolls.filter((item) => item.fabricId === fabric.id); const low = fabric.stockMeters < fabric.lowStockThreshold; const percent = Math.min(100, Math.round((fabric.stockMeters / (fabric.lowStockThreshold * 2.5)) * 100)); return <tr key={fabric.id}><td><div className="fabric-cell"><div className="swatch swatch-large" style={{ background: swatchColor(fabric.type) }} /><div><strong>{fabric.name}</strong><span>{fabric.color} · {fabric.shade}</span></div></div></td><td><span className="table-main-text">{fabric.category}{fabric.pattern ? ` · ${fabric.pattern}` : ""}</span><span className="table-sub-text">{fabric.type} · {fabric.gsm} GSM</span></td><td><span className="table-main-text">{supplier ? `${supplier.code} · ${supplier.name}` : (isOwner ? "—" : "On file")}</span><span className="table-sub-text">{supplier?.city ?? ""}</span></td><td><strong className="table-main-text">{rolls.length}</strong><span className="table-sub-text">individual rolls</span></td><td><strong className={classNames("table-main-text", low && "low-stock-value")}>{fabric.stockMeters.toLocaleString("en-IN", { maximumFractionDigits: 1 })}<small> m</small></strong><span className="table-sub-text">min. {fabric.lowStockThreshold} m</span></td>{isOwner && <td><span className="table-main-text">{money(fabric.ratePerMeter ?? 0)}</span><span className="table-sub-text">per meter</span></td>}<td><div className="stock-level"><div className="level-track"><i className={low ? "level-low" : ""} style={{ width: `${percent}%` }} /></div><span className={low ? "stock-low-tag" : "stock-ok-tag"}>{low ? "Reorder" : "Healthy"}</span></div></td>{isOwner && <td><button className="text-action" onClick={() => setFabricModal({ open: true, fabric })}>Edit</button></td>}</tr>; })}</tbody></table></div>
+      <div className="table-pagination"><span>Showing <strong>{fabrics.length}</strong> of {snapshot.fabrics.length} fabrics</span><div><button aria-label="Previous page" disabled><ChevronLeft size={16} /></button><button className="current-page">1</button><button aria-label="Next page" disabled><ChevronRight size={16} /></button></div></div>
+    </div>
+    <div className="inventory-lower-grid"><div className="panel roll-panel"><div className="panel-heading"><div><span className="eyebrow">ROLL BY ROLL</span><h3>Recently received</h3></div><button className="text-action" onClick={() => isOwner ? openModal("purchase") : openModal("issue")}>{isOwner ? "Add a purchase" : "Issue fabric"} <ArrowRight size={14} /></button></div><div className="roll-list">{snapshot.rolls.slice(0, 5).map((roll) => { const fabric = snapshot.fabrics.find((item) => item.id === roll.fabricId); return <div key={roll.id} className="roll-row"><div className="roll-barcode"><Package size={16} /></div><div className="roll-meta"><strong>{roll.id}</strong><span>{fabric?.name ?? "Fabric"} · {roll.invoiceNo}</span></div><div className="roll-meters"><strong>{roll.remainingMeters} m</strong><span>of {roll.originalMeters} m</span></div></div>; })}</div></div><div className="panel accessory-panel"><div className="panel-heading"><div><span className="eyebrow">THE FINISHING TOUCHES</span><h3>Accessories stock</h3></div><button className="more-button" aria-label="Accessory stock options" onClick={() => toast.info("Accessory counts are part of the seeded demo stock.")}><MoreHorizontal size={19} /></button></div><div className="accessory-grid">{snapshot.accessories.map((item) => <div className="accessory-item" key={item.id}><div className="accessory-icon"><Package size={15} /></div><div><strong>{item.name}</strong><span>{item.quantity.toLocaleString("en-IN")} {item.unit} <i>·</i> min {item.threshold}</span></div></div>)}</div></div></div>
     {fabricModal.open && (
       <FabricDialog snapshot={snapshot} fabric={fabricModal.fabric} onClose={() => setFabricModal({ open: false, fabric: null })} transact={transact} />
     )}
@@ -502,65 +622,22 @@ function InventoryPage({ snapshot, search, setSearch, openModal, transact }: { s
 
 function LotsPage({ snapshot, openModal, transact }: { snapshot: DemoSnapshot; openModal: (modal: ModalName) => void; transact: (action: () => unknown, message: string) => void }) {
   const isOwner = snapshot.user.role === "owner";
-  return <div className="page-stack"><PageHeading eyebrow="COLLECTION · WORK ORDERS" title="From the sketch to the seam." description="Designs, work orders and shared allocations, all in one place." actions={<>{isOwner && <Button variant="outline" className="button-muted" onClick={() => openModal("assignment")}><Users size={16} /> Assign work</Button>}{isOwner && <Button className="button-primary" onClick={() => openModal("lot")}><Plus size={16} /> Create work order</Button>}</>} />
+  return <div className="page-stack"><PageHeading eyebrow="LOTS & DESIGNS" title="Lots & designs" description={screenHelp["Lots & designs"]} actions={<>{isOwner && <Button variant="outline" className="button-muted" onClick={() => openModal("assignment")}><Users size={16} /> Assign work</Button>}{isOwner && <Button className="button-primary" onClick={() => openModal("lot")}><Plus size={16} /> Create work order</Button>}</>} />
     <div className="lot-overview-strip">{(["Planned", "In Layering", "In Cutting", "In Progress", "Completed", "Closed"] as const).map((status) => <div key={status}><span className={`status-mark ${status.toLowerCase().replaceAll(" ", "-")}`} /><span>{status}</span><strong>{snapshot.lots.filter((lot) => lot.status === status).length.toString().padStart(2, "0")}</strong></div>)}</div>
     <div className="lot-card-grid">{snapshot.lots.map((lot, index) => { const design = snapshot.designs.find((item) => item.id === lot.designId); const fabric = snapshot.fabrics.find((item) => item.id === lot.fabricIssues[0]?.fabricId); const assignmentCount = snapshot.assignments.filter((item) => item.lotId === lot.id).length; const percent = lot.target ? Math.min(100, Math.round((lot.piecesCompleted / lot.target) * 100)) : 0; const assignedMeters = snapshot.assignments.filter((item) => item.lotId === lot.id).reduce((sum, item) => sum + item.metersGiven, 0); return <article className="lot-card" key={lot.id}><div className="lot-card-top"><div className={`design-art design-art-${index % 4}`}><Shirt size={25} strokeWidth={1.45} /><span>{design?.code ?? "STYLE"}</span></div><span className={`status-badge ${lotStatusBadgeClass(lot.status)}`}>{lot.status}</span></div><span className="eyebrow lot-code">{lot.id} · {design?.category ?? "Design"}</span><h3>{design?.name ?? "Design"}</h3><div className="lot-card-stats"><span><small>Target</small><strong>{lot.target}<i> pcs</i></strong></span><span><small>Issued</small><strong>{lot.issuedMeters}<i> m</i></strong></span><span><small>Due date</small><strong>{dateLabel(lot.dueDate)}</strong></span></div><div className="progress-label"><span>Production progress</span><strong>{percent}%</strong></div><div className="lot-progress lot-card-progress"><i style={{ width: `${percent}%` }} /></div><div className="lot-card-footer"><div className="assignment-avatars">{snapshot.assignments.filter((item) => item.lotId === lot.id).slice(0, 3).map((assignment) => { const worker = snapshot.workers.find((item) => item.id === assignment.workerId); return <span className="worker-chip" title={worker?.name} key={assignment.id}>{worker?.name.split(" ").map((part) => part[0]).join("")}</span>; })}<span className="assignment-count">{assignmentCount} assigned</span></div><span className="lot-fabric-name"><i className="swatch-dot" style={{ background: swatchColor(fabric?.type ?? "Cotton") }} />{fabric?.name ?? (lot.fabricIssues.length ? "Multiple" : "Unissued")}</span></div><div className="lot-actions">{isOwner && (lot.status === "Planned" || lot.status === "In Progress") && <button onClick={() => openModal("assignment")}><Users size={14} /> Assign</button>}{isOwner && lot.status === "In Progress" && snapshot.garments.some((g) => g.lotId === lot.id) && snapshot.garments.filter((g) => g.lotId === lot.id).every((g) => g.stage === "Finished") && <button onClick={() => { try { const count = completeLot(lot.id); toast.success(`Lot completed · ${count} finished pieces`); window.location.reload(); } catch (caught) { toast.error(caught instanceof Error ? caught.message : "Could not complete lot."); } }}><Check size={14} /> Complete</button>}{isOwner && lot.status === "Completed" && <button onClick={() => transact(() => closeLot(lot.id), "Lot closed and locked")}><CheckCircle2 size={14} /> Close lot</button>}{isOwner && lot.status === "Closed" && <button onClick={() => transact(() => unlockClosedLot(lot.id), "Lot unlocked with owner approval")}><RefreshCcw size={14} /> Unlock with approval</button>}<span className="lot-meter-note">{assignedMeters} of {lot.issuedMeters} m assigned</span></div></article>; })}</div>
     <DesignLibraryPanel snapshot={snapshot} transact={transact} />
   </div>;
 }
 
-function ProductionPage({ snapshot, openModal, transact, onGoToLabels }: { snapshot: DemoSnapshot; openModal: (modal: ModalName) => void; transact: (action: () => unknown, message: string) => void; onGoToLabels: (lotId?: string) => void }) {
+function DailyLogPage({ snapshot, openModal }: { snapshot: DemoSnapshot; openModal: (modal: ModalName) => void }) {
   const entries = snapshot.productionEntries;
   const ownAssignments = snapshot.assignments;
   const totals = entries.reduce((result, entry) => ({ pieces: result.pieces + entry.piecesCompleted, defects: result.defects + entry.defects, wastage: result.wastage + entry.wastageMeters, returned: result.returned + entry.returnedMeters }), { pieces: 0, defects: 0, wastage: 0, returned: 0 });
-  return <div className="page-stack"><PageHeading eyebrow="THE SHOP FLOOR · DAILY LOG" title="The work behind the work." description="One honest record for every shift, every meter and every finished piece." actions={<Button className="button-primary" onClick={() => openModal("production")}><Plus size={16} /> Record production</Button>} />
-    <Tabs defaultValue="daily">
-      <TabsList>
-        <TabsTrigger value="daily">Daily log</TabsTrigger>
-        <TabsTrigger value="stages">Stage board</TabsTrigger>
-        <TabsTrigger value="layering">Layering &amp; cutting</TabsTrigger>
-        <TabsTrigger value="bundles">Bundles</TabsTrigger>
-        <TabsTrigger value="holds">Hold queue</TabsTrigger>
-        <TabsTrigger value="hemming">Hemming</TabsTrigger>
-        <TabsTrigger value="qc">Final QC</TabsTrigger>
-        <TabsTrigger value="rework">Rework</TabsTrigger>
-        <TabsTrigger value="ironing">Ironing</TabsTrigger>
-        <TabsTrigger value="tagging">Tagging</TabsTrigger>
-      </TabsList>
-      <TabsContent value="daily" className="page-stack">
-        <div className="production-summary-grid"><div className="production-summary-card summary-forest"><span className="production-summary-icon"><Shirt size={19} /></span><span>PIECES COMPLETED</span><strong>{totals.pieces.toLocaleString("en-IN")}</strong><small>{snapshot.lots.filter((lot) => lot.status === "In Progress").length} active work orders</small><div className="summary-sparkline"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div></div><div className="production-summary-card"><span className="production-summary-icon"><TrendingDown size={19} /></span><span>FABRIC WASTAGE</span><strong>{totals.wastage.toFixed(1)} <i>m</i></strong><small>measured and estimated</small><div className="summary-meter-track"><i style={{ width: `${Math.min(100, totals.wastage * 5)}%` }} /></div></div><div className="production-summary-card"><span className="production-summary-icon"><AlertCircle size={19} /></span><span>DEFECTIVE PIECES</span><strong>{totals.defects}</strong><small>{totals.pieces ? ((totals.defects / totals.pieces) * 100).toFixed(1) : "0.0"}% defect rate this period</small><div className="defect-summary-badge"><CheckCircle2 size={13} /> Quality tracked</div></div><div className="production-summary-card"><span className="production-summary-icon"><PackageCheck size={19} /></span><span>METERS RETURNED</span><strong>{totals.returned.toFixed(1)} <i>m</i></strong><small>added to leftover stock</small><div className="return-summary-badge"><ArrowDownRight size={13} /> Better yield</div></div></div>
-        <div className="panel production-entry-panel"><div className="table-heading"><div><span className="eyebrow">SHIFT-BY-SHIFT RECORD</span><h3>Production entries <span className="count-pill">{entries.length} records</span></h3></div><div className="table-tools"><button className="filter-button" onClick={() => toast.info("Showing your available demo records.")}><Filter size={15} /> Filters</button><Button variant="outline" className="button-muted small-outline" onClick={() => openModal("issue")}><Boxes size={15} /> Issue fabric</Button></div></div>
-          <div className="table-scroll"><table className="data-table production-table"><thead><tr><th>WORKER &amp; ORDER</th><th>DATE</th><th>PIECES / DEFECTS</th><th>WASTAGE</th><th>RETURNED</th><th>METERS IN BALANCE</th><th>NOTES</th></tr></thead><tbody>{entries.map((entry) => { const assignment = snapshot.assignments.find((item) => item.id === entry.assignmentId); const worker = snapshot.workers.find((item) => item.id === entry.workerId); const lot = snapshot.lots.find((item) => item.id === entry.lotId); const design = snapshot.designs.find((item) => item.id === lot?.designId); const consumption = design?.consumption ?? 0; const used = entry.piecesCompleted * consumption; const issued = assignment?.metersGiven ?? 0; const unaccounted = Math.max(0, issued - used - entry.wastageMeters - entry.returnedMeters); const overage = used + entry.wastageMeters + entry.returnedMeters - issued; const attention = unaccounted > 2 || overage > 2; return <tr key={entry.id}><td><div className="worker-entry-cell"><span className="worker-chip worker-chip-large">{worker?.name.split(" ").map((part) => part[0]).join("")}</span><div><strong>{worker?.name ?? "Team"}</strong><span>{lot?.id} · {design?.name ?? "Design"}</span></div></div></td><td>{dateLabel(entry.date)}</td><td><strong>{entry.piecesCompleted}</strong> <span className="muted-table">pcs</span>{entry.defects > 0 && <span className="defect-badge">{entry.defects} defect{entry.defects > 1 ? "s" : ""}</span>}</td><td><strong>{entry.wastageMeters.toFixed(1)} m</strong><span className="table-sub-text">{entry.wastageTag}</span></td><td><strong>{entry.returnedMeters.toFixed(1)} m</strong></td><td><span className={classNames("balance-chip", attention && "balance-alert")}>{attention ? `${unaccounted > 2 ? unaccounted.toFixed(1) : overage.toFixed(1)} m to review` : "Balanced"}</span></td><td><span className="notes-cell">{entry.notes || "—"}</span></td></tr>; })}</tbody></table></div><div className="balance-note"><AlertCircle size={15} /><span>Balance compares meters issued with standard consumption + measured wastage + returned meters. A variance over 2 m is highlighted for review.</span></div></div>
-        <div className="panel assignment-list-panel"><div className="panel-heading"><div><span className="eyebrow">YOUR CURRENTLY ASSIGNED WORK</span><h3>{snapshot.user.role === "owner" ? "Team assignments" : "My assignments"}</h3></div><span className="count-pill">{ownAssignments.length} assignments</span></div><div className="assignment-row-list">{ownAssignments.map((assignment) => { const worker = snapshot.workers.find((item) => item.id === assignment.workerId); const lot = snapshot.lots.find((item) => item.id === assignment.lotId); const design = snapshot.designs.find((item) => item.id === lot?.designId); const done = entries.filter((entry) => entry.assignmentId === assignment.id).reduce((sum, entry) => sum + entry.piecesCompleted, 0); return <div className="assignment-row" key={assignment.id}><div className="worker-chip worker-chip-large">{worker?.name.split(" ").map((part) => part[0]).join("")}</div><div className="assignment-worker"><strong>{worker?.name ?? "Team member"}</strong><span>{worker?.skill ?? "Production"} · {lot?.id}</span></div><div className="assignment-design"><span>{design?.name ?? "Design"}</span><span>{assignment.quantityAssigned} pcs assigned</span></div><div className="assignment-meters"><strong>{assignment.metersGiven} m</strong><span>fabric allocated</span></div><div className="assignment-progress"><div className="mini-bar-track"><i style={{ width: `${Math.min(100, done / Math.max(1, assignment.quantityAssigned) * 100)}%` }} /></div><span>{done}/{assignment.quantityAssigned}</span></div><button className="icon-button assignment-add-button" aria-label={`Add production for ${worker?.name ?? "assignment"}`} onClick={() => openModal("production")}><Plus size={16} /></button></div>; })}</div></div>
-      </TabsContent>
-      <TabsContent value="stages">
-        <StageBoardTab snapshot={snapshot} />
-      </TabsContent>
-      <TabsContent value="layering">
-        <LayeringCuttingTab snapshot={snapshot} transact={transact} />
-      </TabsContent>
-      <TabsContent value="bundles">
-        <BundlesTab snapshot={snapshot} transact={transact} />
-      </TabsContent>
-      <TabsContent value="holds">
-        <HoldQueueTab snapshot={snapshot} transact={transact} />
-      </TabsContent>
-      <TabsContent value="hemming">
-        <HemmingTab snapshot={snapshot} transact={transact} />
-      </TabsContent>
-      <TabsContent value="qc">
-        <FinalQcTab snapshot={snapshot} transact={transact} />
-      </TabsContent>
-      <TabsContent value="rework">
-        <ReworkTab snapshot={snapshot} transact={transact} />
-      </TabsContent>
-      <TabsContent value="ironing">
-        <IroningTab snapshot={snapshot} transact={transact} />
-      </TabsContent>
-      <TabsContent value="tagging">
-        <TaggingTab snapshot={snapshot} transact={transact} onGoToLabels={onGoToLabels} />
-      </TabsContent>
-    </Tabs>
+  return <div className="page-stack"><PageHeading eyebrow="PRODUCTION · 4" title="Daily log" description={screenHelp["Daily log"]} actions={<Button className="button-primary" onClick={() => openModal("production")}><Plus size={16} /> Record production</Button>} />
+    <div className="production-summary-grid"><div className="production-summary-card summary-forest"><span className="production-summary-icon"><Shirt size={19} /></span><span>PIECES COMPLETED</span><strong>{totals.pieces.toLocaleString("en-IN")}</strong><small>{snapshot.lots.filter((lot) => lot.status === "In Progress").length} active work orders</small><div className="summary-sparkline"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div></div><div className="production-summary-card"><span className="production-summary-icon"><TrendingDown size={19} /></span><span>FABRIC WASTAGE</span><strong>{totals.wastage.toFixed(1)} <i>m</i></strong><small>measured and estimated</small><div className="summary-meter-track"><i style={{ width: `${Math.min(100, totals.wastage * 5)}%` }} /></div></div><div className="production-summary-card"><span className="production-summary-icon"><AlertCircle size={19} /></span><span>DEFECTIVE PIECES</span><strong>{totals.defects}</strong><small>{totals.pieces ? ((totals.defects / totals.pieces) * 100).toFixed(1) : "0.0"}% defect rate this period</small><div className="defect-summary-badge"><CheckCircle2 size={13} /> Quality tracked</div></div><div className="production-summary-card"><span className="production-summary-icon"><PackageCheck size={19} /></span><span>METERS RETURNED</span><strong>{totals.returned.toFixed(1)} <i>m</i></strong><small>added to leftover stock</small><div className="return-summary-badge"><ArrowDownRight size={13} /> Better yield</div></div></div>
+    <div className="panel production-entry-panel"><div className="table-heading"><div><span className="eyebrow">SHIFT-BY-SHIFT RECORD</span><h3>Production entries <span className="count-pill">{entries.length} records</span></h3></div><div className="table-tools"><button className="filter-button" onClick={() => toast.info("Showing your available demo records.")}><Filter size={15} /> Filters</button><Button variant="outline" className="button-muted small-outline" onClick={() => openModal("issue")}><Boxes size={15} /> Issue fabric</Button></div></div>
+      <div className="table-scroll"><table className="data-table production-table"><thead><tr><th>WORKER &amp; ORDER</th><th>DATE</th><th>PIECES / DEFECTS</th><th>WASTAGE</th><th>RETURNED</th><th>METERS IN BALANCE</th><th>NOTES</th></tr></thead><tbody>{entries.map((entry) => { const assignment = snapshot.assignments.find((item) => item.id === entry.assignmentId); const worker = snapshot.workers.find((item) => item.id === entry.workerId); const lot = snapshot.lots.find((item) => item.id === entry.lotId); const design = snapshot.designs.find((item) => item.id === lot?.designId); const consumption = design?.consumption ?? 0; const used = entry.piecesCompleted * consumption; const issued = assignment?.metersGiven ?? 0; const unaccounted = Math.max(0, issued - used - entry.wastageMeters - entry.returnedMeters); const overage = used + entry.wastageMeters + entry.returnedMeters - issued; const attention = unaccounted > 2 || overage > 2; return <tr key={entry.id}><td><div className="worker-entry-cell"><span className="worker-chip worker-chip-large">{worker?.name.split(" ").map((part) => part[0]).join("")}</span><div><strong>{worker?.name ?? "Team"}</strong><span>{lot?.id} · {design?.name ?? "Design"}</span></div></div></td><td>{dateLabel(entry.date)}</td><td><strong>{entry.piecesCompleted}</strong> <span className="muted-table">pcs</span>{entry.defects > 0 && <span className="defect-badge">{entry.defects} defect{entry.defects > 1 ? "s" : ""}</span>}</td><td><strong>{entry.wastageMeters.toFixed(1)} m</strong><span className="table-sub-text">{entry.wastageTag}</span></td><td><strong>{entry.returnedMeters.toFixed(1)} m</strong></td><td><span className={classNames("balance-chip", attention && "balance-alert")}>{attention ? `${unaccounted > 2 ? unaccounted.toFixed(1) : overage.toFixed(1)} m to review` : "Balanced"}</span></td><td><span className="notes-cell">{entry.notes || "—"}</span></td></tr>; })}</tbody></table></div><div className="balance-note"><AlertCircle size={15} /><span>Balance compares meters issued with standard consumption + measured wastage + returned meters. A variance over 2 m is highlighted for review.</span></div></div>
+    <div className="panel assignment-list-panel"><div className="panel-heading"><div><span className="eyebrow">YOUR CURRENTLY ASSIGNED WORK</span><h3>{snapshot.user.role === "owner" ? "Team assignments" : "My assignments"}</h3></div><span className="count-pill">{ownAssignments.length} assignments</span></div><div className="assignment-row-list">{ownAssignments.map((assignment) => { const worker = snapshot.workers.find((item) => item.id === assignment.workerId); const lot = snapshot.lots.find((item) => item.id === assignment.lotId); const design = snapshot.designs.find((item) => item.id === lot?.designId); const done = entries.filter((entry) => entry.assignmentId === assignment.id).reduce((sum, entry) => sum + entry.piecesCompleted, 0); return <div className="assignment-row" key={assignment.id}><div className="worker-chip worker-chip-large">{worker?.name.split(" ").map((part) => part[0]).join("")}</div><div className="assignment-worker"><strong>{worker?.name ?? "Team member"}</strong><span>{worker?.skill ?? "Production"} · {lot?.id}</span></div><div className="assignment-design"><span>{design?.name ?? "Design"}</span><span>{assignment.quantityAssigned} pcs assigned</span></div><div className="assignment-meters"><strong>{assignment.metersGiven} m</strong><span>fabric allocated</span></div><div className="assignment-progress"><div className="mini-bar-track"><i style={{ width: `${Math.min(100, done / Math.max(1, assignment.quantityAssigned) * 100)}%` }} /></div><span>{done}/{assignment.quantityAssigned}</span></div><button className="icon-button assignment-add-button" aria-label={`Add production for ${worker?.name ?? "assignment"}`} onClick={() => openModal("production")}><Plus size={16} /></button></div>; })}</div></div>
   </div>;
 }
 
@@ -573,7 +650,7 @@ function PerformancePage({ snapshot, period, setPeriod }: { snapshot: DemoSnapsh
   const leaderboard = performance.slice(0, 5).map((row, index) => ({ name: row.worker.name.split(" ")[0] ?? "Worker", pieces: row.pieces, rank: index + 1 }));
   const trend = Array.from({ length: Math.min(14, period) }, (_, index) => { const date = new Date(); date.setDate(date.getDate() - (Math.min(14, period) - index - 1)); const key = date.toISOString().slice(0, 10); const item: Record<string, string | number> = { date: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(date) }; performance.slice(0, 4).forEach(({ worker }) => { item[worker.name.split(" ")[0] ?? worker.id] = dates.filter((entry) => entry.workerId === worker.id && entry.date === key).reduce((sum, entry) => sum + entry.wastage, 0); }); return item; });
   const palette = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"];
-  return <div className="page-stack"><PageHeading eyebrow="PEOPLE · PERFORMANCE" title="Good work deserves to be seen." description="A fair, useful view of output, quality and care across the team." actions={<PeriodPicker value={period} onChange={setPeriod} />} />
+  return <div className="page-stack"><PageHeading eyebrow="OFFICE" title="Performance" description={screenHelp.Performance} actions={<PeriodPicker value={period} onChange={setPeriod} />} />
     <div className="performance-summary-grid"><div className="performance-summary panel"><span className="summary-icon"><Users size={18} /></span><small>PIECES RECORDED</small><strong>{overall.toLocaleString("en-IN")}</strong><span>in the last {period} days</span></div><div className="performance-summary panel"><span className="summary-icon summary-icon-blue"><Activity size={18} /></span><small>TEAM DEFECT RATE</small><strong>{overall ? ((performance.reduce((sum, item) => sum + item.defects, 0) / overall) * 100).toFixed(1) : "0.0"}<i>%</i></strong><span>all recorded production</span></div><div className="performance-summary panel"><span className="summary-icon summary-icon-amber"><Clock3 size={18} /></span><small>ON-TIME FINISHES</small><strong>{performance.length ? Math.round(performance.reduce((sum, item) => sum + item.onTime, 0) / performance.length) : 0}<i>%</i></strong><span>across active assignments</span></div><div className="performance-summary panel"><span className="summary-icon summary-icon-rose"><AlertCircle size={18} /></span><small>NEEDS A CHECK-IN</small><strong>{needsAttention.toString().padStart(2, "0")}</strong><span>people to follow up with</span></div></div>
     <section className="analytics-grid performance-charts"><div className="panel chart-panel"><div className="panel-heading"><div><span className="eyebrow">A LITTLE EVERY DAY</span><h3>Wastage trend by worker</h3></div></div><div className="chart-legend">{performance.slice(0, 4).map((item, index) => <span key={item.worker.id}><i className="legend-dot" style={{ background: palette[index % palette.length] }} />{item.worker.name.split(" ")[0]}</span>)}</div><div className="chart-wrap chart-wrap-mid"><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{ top: 10, right: 4, left: -18, bottom: 0 }}><CartesianGrid strokeDasharray="3 5" vertical={false} stroke="var(--border)" /><XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} minTickGap={22} /><YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} /><Tooltip content={<ChartTip suffix=" m" />} />{performance.slice(0, 4).map((item, index) => <Area key={item.worker.id} type="monotone" dataKey={item.worker.name.split(" ")[0] ?? item.worker.id} stroke={palette[index % palette.length]} fill="transparent" strokeWidth={2} />)}</AreaChart></ResponsiveContainer></div></div><div className="panel chart-panel"><div className="panel-heading"><div><span className="eyebrow">MADE WITH CARE</span><h3>Output leaderboard</h3></div><span className="count-pill">Top {leaderboard.length}</span></div><div className="leaderboard-list">{leaderboard.map((row) => <div className="leaderboard-row" key={row.name}><span className={`rank-badge ${row.rank === 1 ? "rank-gold" : ""}`}>{String(row.rank).padStart(2, "0")}</span><span className="leader-name">{row.name}</span><div className="mini-bar-track"><i style={{ width: `${Math.min(100, row.pieces / (leaderboard[0]?.pieces || 1) * 100)}%` }} /></div><strong>{row.pieces}</strong></div>)}</div><div className="leaderboard-caption"><Sparkles size={14} />Measured by pieces logged in the last {period} days</div></div></section>
     <div className="panel performance-table-panel"><div className="table-heading"><div><span className="eyebrow">A CLEAR-EYED LOOK AT THE WORK</span><h3>Worker performance <span className="count-pill">{performance.length} team members</span></h3></div></div><div className="table-scroll"><table className="data-table"><thead><tr><th>TEAM MEMBER</th><th>PIECES</th><th>WASTAGE %</th><th>DEFECT RATE</th><th>ON TIME</th>{snapshot.user.role === "owner" && <th>LOSS VALUE</th>}<th>RATING</th></tr></thead><tbody>{performance.map((row) => <tr key={row.worker.id}><td><div className="worker-entry-cell"><span className="worker-chip worker-chip-large">{row.worker.name.split(" ").map((part) => part[0]).join("")}</span><div><strong>{row.worker.name}</strong><span>{row.worker.skill}</span></div></div></td><td><strong>{row.pieces}</strong> <span className="muted-table">pcs</span></td><td>{row.pieces ? ((row.wastage / row.pieces) * 100).toFixed(2) : "0.00"}%</td><td>{row.pieces ? ((row.defects / row.pieces) * 100).toFixed(1) : "0.0"}%</td><td><span className="on-time-value"><Check size={13} />{row.onTime}%</span></td>{snapshot.user.role === "owner" && <td><strong>{money(row.worker.lossValue ?? 0)}</strong></td>}<td><span className={`rating-badge ${row.rating === "Good" ? "rating-good" : row.rating === "Average" ? "rating-average" : "rating-attention"}`}><i />{row.rating}</span></td></tr>)}</tbody></table></div></div>
@@ -645,7 +722,7 @@ function ReportsPage({ snapshot, period, setPeriod }: { snapshot: DemoSnapshot; 
       toast.error("This workbook could not be downloaded. Please try again.");
     } finally { setExporting(""); }
   };
-  return <div className="page-stack"><PageHeading eyebrow="THE NUMBERS · REPORTS" title="A neat answer when you need one." description="Clear columns, clean totals and a download ready for your accountant." actions={<PeriodPicker value={period} onChange={setPeriod} />} />
+  return <div className="page-stack"><PageHeading eyebrow="OFFICE" title="Reports" description={screenHelp.Reports} actions={<PeriodPicker value={period} onChange={setPeriod} />} />
     <div className="reports-note"><div className="reports-note-icon"><FileSpreadsheet size={18} /></div><span><strong>Made for a real spreadsheet.</strong><small>Every workbook is prepared in your browser and saved directly to your device.</small></span><span className="local-tag"><i /> LOCAL EXPORT</span></div>
     <div className="reports-grid">{reports.map((report) => { const Icon = report.icon; return <article className="report-card" key={report.title}><div className="report-card-top"><span className="report-icon"><Icon size={18} /></span><span className="report-record-count">{report.rows.length.toLocaleString("en-IN")} rows</span></div><h3>{report.title}</h3><p>{report.subtitle}</p><div className="report-card-footer"><span>Excel workbook · .xlsx</span><Button variant="outline" className="button-muted export-button" disabled={exporting === report.title} onClick={() => void exportReport(report.title, report.rows)}>{exporting === report.title ? <RefreshCcw size={14} className="spin-icon" /> : <Download size={14} />}{exporting === report.title ? "Preparing" : "Export .xlsx"}</Button></div></article>; })}</div>
     <div className="panel report-footnote"><FileSpreadsheet size={17} /><span>Purchases, stock and worker loss figures include rates and INR values for the owner. Staff access is scoped to their assigned production work.</span></div>
@@ -653,7 +730,7 @@ function ReportsPage({ snapshot, period, setPeriod }: { snapshot: DemoSnapshot; 
 }
 
 function SettingsPage({ snapshot, onReset, installPrompt, showInstall }: { snapshot: DemoSnapshot; onReset: () => void; installPrompt: BeforeInstallPromptEvent | null; showInstall: () => void }) {
-  return <div className="page-stack"><PageHeading eyebrow="YOUR STUDIO · PREFERENCES" title="A workspace that stays yours." description="This demo remembers your changes on this device, even when you're offline." />
+  return <div className="page-stack"><PageHeading eyebrow="OFFICE" title="Settings" description={screenHelp.Settings} />
     <div className="settings-layout"><div className="settings-main"><section className="panel settings-profile"><div className="settings-section-heading"><span className="settings-icon"><Users size={18} /></span><div><h3>Who’s here today</h3><p>Your local demo account and access level.</p></div></div><div className="settings-user-row"><div className="profile-avatar profile-avatar-large">{snapshot.user.name.split(" ").map((part) => part[0]).join("")}</div><div><strong>{snapshot.user.name}</strong><span>{snapshot.user.role === "owner" ? "Owner · full studio access" : "Staff · assigned production"}</span></div><span className="session-local-pill"><i />LOCAL SESSION</span></div><button className="settings-signout" onClick={() => { signOut(); window.location.reload(); }}><LogOut size={15} /> Sign out of this device</button></section>
       <section className="panel settings-offline"><div className="settings-section-heading"><span className="settings-icon settings-icon-blue"><Activity size={18} /></span><div><h3>Made to travel with you</h3><p>Install this workspace for a quieter, app-like feel.</p></div></div><div className="offline-status-row"><span className="offline-illustration"><Factory size={22} /></span><span><strong>Works offline</strong><small>Your factory data stays in your browser, ready on this device.</small></span><span className="status-badge status-completed">Ready</span></div>{installPrompt && <Button className="button-primary" onClick={showInstall}><Download size={16} /> Install StitchTrack</Button>}</section>
       <section className="panel settings-reset"><div className="settings-section-heading"><span className="settings-icon settings-icon-rose"><RefreshCcw size={18} /></span><div><h3>Reset demo data</h3><p>Replace your local changes with the original sample workshop.</p></div></div><div className="reset-row"><div><strong>Start fresh with the sample records</strong><span>Resets rolls, work orders, team entries and dispatch to the seeded demo. This cannot be undone.</span></div><Button variant="outline" className="reset-button" onClick={onReset}><RefreshCcw size={15} /> Reset demo data</Button></div></section></div>
