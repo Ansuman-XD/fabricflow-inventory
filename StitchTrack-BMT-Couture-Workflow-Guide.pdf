@@ -1,0 +1,88 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+endobj
+4 0 obj
+<< /Length 2214 >>
+stream
+BT
+/F2 18 Tf 1 0 0 1 44 750 Tm (StitchTrack - BMT Couture Production Workflow Guide) Tj
+/F1 11 Tf 1 0 0 1 44 725 Tm (A step-by-step guide for new team members \(buttons, screens & rules\)) Tj
+/F2 13 Tf 1 0 0 1 44 690 Tm (Demo Accounts) Tj
+/F1 10 Tf 1 0 0 1 44 670 Tm (- Owner \(Full access\): owner / owner123) Tj
+/F1 10 Tf 1 0 0 1 44 653 Tm (- Staff / Karigar \(Assigned work only\): staff / staff123) Tj
+/F2 13 Tf 1 0 0 1 44 619 Tm (1. Procurement \(Inventory\)) Tj
+/F1 10 Tf 1 0 0 1 44 599 Tm (- Suppliers: Inventory -> Suppliers tab -> [Add supplier] \(auto-codes FS1, FS2...\).) Tj
+/F1 10 Tf 1 0 0 1 44 582 Tm (- Fabrics: Inventory -> Fabric tab -> [Add fabric] \(Handloom/Powerloom require Pattern\).) Tj
+/F1 10 Tf 1 0 0 1 44 565 Tm (- Purchases: Inventory -> [Record purchase] -> add multiple fabric lines & thana lengths.) Tj
+/F1 10 Tf 1 0 0 1 44 548 Tm (- Trims & Accessories: Inventory -> Trims & accessories tab -> [Add accessory], [Receive], [Retire].) Tj
+/F2 13 Tf 1 0 0 1 44 514 Tm (2. Incoming Fabric Checking \(Inventory -> Fabric checking\)) Tj
+/F1 10 Tf 1 0 0 1 44 494 Tm (- New purchases start as Pending and do NOT count as usable stock.) Tj
+/F1 10 Tf 1 0 0 1 44 477 Tm (- Click [Inspect] on a delivery -> run Colour Check first, then Fabric Check.) Tj
+/F1 10 Tf 1 0 0 1 44 460 Tm (- Use [Accept] / [Reject] \(with reason\) or [Accept all pending], then click [Confirm inspection].) Tj
+/F2 13 Tf 1 0 0 1 44 426 Tm (3. Designing & Work Orders \(Lots & designs\)) Tj
+/F1 10 Tf 1 0 0 1 44 406 Tm (- Style Library: [Add design] -> [+ Combo] to pick multiple fabrics, meters/piece, and sizes.) Tj
+/F1 10 Tf 1 0 0 1 44 389 Tm (- Work Order: Click [Create work order] -> pick Design -> enter quantities in Combination x Size grid.) Tj
+/F2 13 Tf 1 0 0 1 44 355 Tm (4. Layering & Cutting \(Production -> Layering & cutting\)) Tj
+/F1 10 Tf 1 0 0 1 44 335 Tm (- [Start layering]: Pick Cutting Master and exact thanas/leftovers. Status -> In Layering.) Tj
+/F1 10 Tf 1 0 0 1 44 318 Tm (- [Start cutting]: Tick Patterns and markings applied -> [Confirm & start cutting].) Tj
+/F1 10 Tf 1 0 0 1 44 301 Tm (- [Complete cutting]: Enter actual cut pieces, leftover meters \(creates Remnants\), and wastage.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 1997 >>
+stream
+BT
+/F2 13 Tf 1 0 0 1 44 750 Tm (5. Bundling, Stitching & Defect Holds \(Production\)) Tj
+/F1 10 Tf 1 0 0 1 44 730 Tm (- Bundles tab: [Create bundle] -> pick Work Order, Combination, Size, Quantity.) Tj
+/F1 10 Tf 1 0 0 1 44 713 Tm (- Assign: Click [Assign] on an unassigned bundle -> pick Karigar -> [Assign bundle].) Tj
+/F1 10 Tf 1 0 0 1 44 696 Tm (- Daily log tab: Click [Record production] -> select Good and Defective garments.) Tj
+/F1 10 Tf 1 0 0 1 44 679 Tm (- Hold queue tab: Fabric faults put garments On Hold. Click [Resolve hold] for replacement fabric.) Tj
+/F2 13 Tf 1 0 0 1 44 645 Tm (6. Hemming & Trims Deduction \(Production -> Hemming\)) Tj
+/F1 10 Tf 1 0 0 1 44 625 Tm (- Select garments waiting in Hemming, pick Worker, click [Complete hemming].) Tj
+/F1 10 Tf 1 0 0 1 44 608 Tm (- Trims \(buttons, threads, lining\) are deducted automatically once per garment.) Tj
+/F2 13 Tf 1 0 0 1 44 574 Tm (7. Final QC, Rework & Ironing \(Production\)) Tj
+/F1 10 Tf 1 0 0 1 44 554 Tm (- Final QC tab: Select Inspector -> [Pass] \(all 5 checks OK -> Ironing\) or [Fail] \(to Stitching/Hemming\).) Tj
+/F1 10 Tf 1 0 0 1 44 537 Tm (- Rework tab: Click [Complete rework] to send corrected garments back to Hemming.) Tj
+/F1 10 Tf 1 0 0 1 44 520 Tm (- Ironing tab: Tick Pressed and folded, select Worker -> [Complete ironing] -> moves to Tagging.) Tj
+/F2 13 Tf 1 0 0 1 44 486 Tm (8. Tagging, Barcode Labels & Dispatch) Tj
+/F1 10 Tf 1 0 0 1 44 466 Tm (- Tagging tab: Select garments -> [Tag selected] -> generates BMT-{Design}-{Combo}-{Size}-{Lot}-{Seq}.) Tj
+/F1 10 Tf 1 0 0 1 44 449 Tm (- Dispatch page: Print 62mm barcode labels, click [Start a dispatch] to send to store, or [Reconcile].) Tj
+/F2 13 Tf 1 0 0 1 44 415 Tm (9. Reports & Settings) Tj
+/F1 10 Tf 1 0 0 1 44 395 Tm (- Reports page: Export .xlsx workbooks \(Stock on hand, Incoming inspection, Accessory usage, Final QC\).) Tj
+/F1 10 Tf 1 0 0 1 44 378 Tm (- Settings page: Sign out or [Reset demo data] to restore the sample workshop.) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Type /Catalog /Pages 3 0 R >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000079 00000 n 
+0000000154 00000 n 
+0000000217 00000 n 
+0000002483 00000 n 
+0000002619 00000 n 
+0000004668 00000 n 
+0000004804 00000 n 
+trailer
+<< /Size 9 /Root 8 0 R >>
+startxref
+4853
+%%EOF

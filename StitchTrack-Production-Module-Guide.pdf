@@ -1,0 +1,119 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
+endobj
+4 0 obj
+<< /Length 1871 >>
+stream
+BT
+/F2 18 Tf 1 0 0 1 44 750 Tm (StitchTrack - Production Module Detailed Guide) Tj
+/F1 11 Tf 1 0 0 1 44 725 Tm (Step-by-step handbook for the Shop Floor \(Layering to Tagging\)) Tj
+/F2 13 Tf 1 0 0 1 44 690 Tm (Overview: Garment Lifecycle) Tj
+/F1 10 Tf 1 0 0 1 44 670 Tm (Every garment moves through 7 strict stages \(stages cannot be skipped\):) Tj
+/F2 10 Tf 1 0 0 1 44 653 Tm (  Awaiting Bundle -> Stitching -> Hemming -> Final QC -> Ironing -> Tagging -> Finished) Tj
+/F2 13 Tf 1 0 0 1 44 619 Tm (Tab 1: Layering & cutting) Tj
+/F1 10 Tf 1 0 0 1 44 599 Tm (Purpose: Issue exact fabric thanas/leftovers to a Planned work order and cut garments.) Tj
+/F2 10 Tf 1 0 0 1 44 582 Tm (1. [Start layering] \(on Planned lot\):) Tj
+/F1 10 Tf 1 0 0 1 44 565 Tm (   - Pick a Cutting Master and add one or more Thanas or Leftovers with exact meters.) Tj
+/F1 10 Tf 1 0 0 1 44 548 Tm (   - Every fabric in the work order must be covered. Lot status -> In Layering.) Tj
+/F2 10 Tf 1 0 0 1 44 531 Tm (2. [Start cutting] \(on In Layering lot\):) Tj
+/F1 10 Tf 1 0 0 1 44 514 Tm (   - Tick [Patterns and markings applied] and click [Confirm & start cutting].) Tj
+/F1 10 Tf 1 0 0 1 44 497 Tm (   - Lot status -> In Cutting.) Tj
+/F2 10 Tf 1 0 0 1 44 480 Tm (3. [Complete cutting] \(on In Cutting lot\):) Tj
+/F1 10 Tf 1 0 0 1 44 463 Tm (   - Enter actual cut pieces per combination & size \(up to planned quantity\).) Tj
+/F1 10 Tf 1 0 0 1 44 446 Tm (   - Enter Leftover meters \(saved as reusable Remnants\) and Cutting wastage \(m\).) Tj
+/F1 10 Tf 1 0 0 1 44 429 Tm (   - Creates individual Garment records at Awaiting Bundle. Lot status -> In Progress.) Tj
+/F2 13 Tf 1 0 0 1 44 395 Tm (Tab 2: Stage board) Tj
+/F1 10 Tf 1 0 0 1 44 375 Tm (- Shows live garment counts across all 7 stages.) Tj
+/F1 10 Tf 1 0 0 1 44 358 Tm (- Use the Work Order dropdown to filter counts for a specific lot.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 2061 >>
+stream
+BT
+/F2 13 Tf 1 0 0 1 44 750 Tm (Tab 3: Bundles) Tj
+/F1 10 Tf 1 0 0 1 44 730 Tm (Purpose: Group unbundled garments of one combination & size into a bundle for a karigar.) Tj
+/F1 10 Tf 1 0 0 1 44 713 Tm (- Click [Create bundle] -> pick Work Order, Combination, Size, Quantity.) Tj
+/F1 10 Tf 1 0 0 1 44 696 Tm (- Click [Assign] on an unassigned bundle -> pick Karigar, check Meters allocated, Due date -> [Assign bundle].) Tj
+/F1 10 Tf 1 0 0 1 44 679 Tm (- Assigning a bundle moves its garments from Awaiting Bundle -> Stitching.) Tj
+/F2 13 Tf 1 0 0 1 44 645 Tm (Tab 4: Daily log) Tj
+/F1 10 Tf 1 0 0 1 44 625 Tm (Purpose: Record stitching output, defects, wastage, and leftover fabric returned.) Tj
+/F1 10 Tf 1 0 0 1 44 608 Tm (- Click [Record production] -> pick Assignment -> mark garments as [Good] or [Defect].) Tj
+/F1 10 Tf 1 0 0 1 44 591 Tm (- Good garments move to Hemming. Fabric fault defects put garments On Hold.) Tj
+/F1 10 Tf 1 0 0 1 44 574 Tm (- Returned leftover \(m\) is added to Leftover stock \(Remnants\), not double-counted in rolls.) Tj
+/F1 10 Tf 1 0 0 1 44 557 Tm (- Staff accounts \(staff / staff123\) only see their own assignments and bundles.) Tj
+/F2 13 Tf 1 0 0 1 44 523 Tm (Tab 5: Hold queue) Tj
+/F1 10 Tf 1 0 0 1 44 503 Tm (Purpose: Manage garments paused due to fabric defects.) Tj
+/F1 10 Tf 1 0 0 1 44 486 Tm (- Held garments cannot move stages until resolved.) Tj
+/F1 10 Tf 1 0 0 1 44 469 Tm (- Click [Resolve hold] -> pick matching replacement Thana or Leftover + meters -> [Resolve hold].) Tj
+/F1 10 Tf 1 0 0 1 44 452 Tm (- Replacement fabric is added to the lot issued meters and the garment resumes Stitching.) Tj
+/F2 13 Tf 1 0 0 1 44 418 Tm (Tab 6: Hemming) Tj
+/F1 10 Tf 1 0 0 1 44 398 Tm (Purpose: Complete hemming and automatically deduct design trims from inventory.) Tj
+/F1 10 Tf 1 0 0 1 44 381 Tm (- Select garments in Hemming, pick Worker, review Trims to deduct, click [Complete hemming].) Tj
+/F1 10 Tf 1 0 0 1 44 364 Tm (- Garments move to Final QC. Trims are never charged twice if a garment returns from rework.) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 1616 >>
+stream
+BT
+/F2 13 Tf 1 0 0 1 44 750 Tm (Tab 7: Final QC) Tj
+/F1 10 Tf 1 0 0 1 44 730 Tm (Purpose: Quality gate before ironing.) Tj
+/F1 10 Tf 1 0 0 1 44 713 Tm (- Select Inspector.) Tj
+/F1 10 Tf 1 0 0 1 44 696 Tm (- [Pass] \(or [Pass selected]\): Requires all 5 checks OK \(Stitching, Loose threads, Button security,) Tj
+/F1 10 Tf 1 0 0 1 44 679 Tm (  Sizing accuracy, Fabric defects\). Moves garment -> Ironing.) Tj
+/F1 10 Tf 1 0 0 1 44 662 Tm (- [Fail]: Uncheck failed item\(s\), choose Return to \(Stitching or Hemming\), enter Failure reason) Tj
+/F1 10 Tf 1 0 0 1 44 645 Tm (  -> [Fail & return]. Increments reworkCount.) Tj
+/F2 13 Tf 1 0 0 1 44 611 Tm (Tab 8: Rework) Tj
+/F1 10 Tf 1 0 0 1 44 591 Tm (Purpose: Track garments sent back to Stitching from Final QC.) Tj
+/F1 10 Tf 1 0 0 1 44 574 Tm (- Pick Worker and click [Complete rework] -> moves garment back to Hemming, then Final QC.) Tj
+/F2 13 Tf 1 0 0 1 44 540 Tm (Tab 9: Ironing) Tj
+/F1 10 Tf 1 0 0 1 44 520 Tm (Purpose: Press and fold QC-passed garments.) Tj
+/F1 10 Tf 1 0 0 1 44 503 Tm (- Select garments, tick [Pressed and folded], pick Worker -> [Complete ironing] -> moves to Tagging.) Tj
+/F2 13 Tf 1 0 0 1 44 469 Tm (Tab 10: Tagging) Tj
+/F1 10 Tf 1 0 0 1 44 449 Tm (Purpose: Generate unique BMT serial numbers and move pieces into Finished Goods stock.) Tj
+/F1 10 Tf 1 0 0 1 44 432 Tm (- Select garments -> [Tag selected].) Tj
+/F2 10 Tf 1 0 0 1 44 415 Tm (- Serial format: BMT-{DesignCode}-{ComboCode}-{Size}-{LotNumber}-{Sequence}) Tj
+/F1 10 Tf 1 0 0 1 44 398 Tm (- Click [Print label] to jump to Dispatch for 62mm barcode printing and store challans.) Tj
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Type /Catalog /Pages 3 0 R >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000079 00000 n 
+0000000154 00000 n 
+0000000223 00000 n 
+0000002146 00000 n 
+0000002282 00000 n 
+0000004395 00000 n 
+0000004531 00000 n 
+0000006199 00000 n 
+0000006335 00000 n 
+trailer
+<< /Size 11 /Root 10 0 R >>
+startxref
+6385
+%%EOF
