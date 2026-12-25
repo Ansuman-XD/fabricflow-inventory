@@ -55,7 +55,7 @@ export function PurchaseDialog({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="dialog-card" style={{ maxWidth: "40rem" }} onClick={(e) => e.stopPropagation()}>
-        <div className="dialog-head">
+        <div className="dialog-header">
           <div>
             <span className="eyebrow">INVENTORY · RECEIVING</span>
             <h3>Record a fabric purchase</h3>
@@ -63,7 +63,7 @@ export function PurchaseDialog({
           <button className="icon-button" onClick={onClose}>✕</button>
         </div>
         <form className="dialog-form" onSubmit={handleSubmit}>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Supplier</span>
               <Select value={supplierId} onValueChange={setSupplierId}>
@@ -134,7 +134,7 @@ export function PurchaseDialog({
             </div>
           </div>
 
-          <div className="dialog-actions">
+          <div className="dialog-footer">
             <Button type="button" variant="outline" className="button-muted" onClick={onClose}>Cancel</Button>
             <Button type="submit" className="button-primary">Save purchase</Button>
           </div>
@@ -355,7 +355,7 @@ export function FabricCheckingTab({
       {rejectState && (
         <div className="modal-backdrop" onClick={() => setRejectState(null)}>
           <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-            <div className="dialog-head">
+            <div className="dialog-header">
               <div>
                 <span className="eyebrow">REJECT THANA</span>
                 <h3>{rejectState.rollId} · {rejectState.check === "color" ? "Colour check" : "Fabric check"}</h3>
@@ -380,7 +380,7 @@ export function FabricCheckingTab({
                 <span>Notes</span>
                 <input value={notes} onChange={(e) => setNotes(e.currentTarget.value)} placeholder="Optional inspection notes" />
               </label>
-              <div className="dialog-actions">
+              <div className="dialog-footer">
                 <Button type="button" variant="outline" className="button-muted" onClick={() => setRejectState(null)}>Cancel</Button>
                 <Button type="submit" className="button-primary">Confirm rejection</Button>
               </div>

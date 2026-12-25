@@ -33,6 +33,8 @@ export function FinalQcTab({
   const [selected, setSelected] = useState<string[]>([]);
   const [inspectorId, setInspectorId] = useState(snapshot.workers.find((w) => w.skill === "Quality check")?.id ?? snapshot.workers[0]?.id ?? "");
   const [failGarment, setFailGarment] = useState<Garment | null>(null);
+  const [passTargets, setPassTargets] = useState<string[] | null>(null);
+  const [passChecks, setPassChecks] = useState<QcChecks>({ ...ALL_OK });
   const [checks, setChecks] = useState<QcChecks>({ ...ALL_OK });
   const [reasons, setReasons] = useState("");
   const [notes, setNotes] = useState("");
@@ -43,12 +45,20 @@ export function FinalQcTab({
   };
 
   const passSelected = () => {
+    setPassChecks({ ...ALL_OK });
+    setPassTargets([...selected]);
+  };
+
+  const confirmPass = (e: FormEvent) => {
+    e.preventDefault();
+    if (!passTargets?.length) return;
     transact(() => {
-      for (const gId of selected) {
-        recordQc({ garmentId: gId, inspectorId, checks: { ...ALL_OK }, result: "Pass" });
+      for (const gId of passTargets) {
+        recordQc({ garmentId: gId, inspectorId, checks: passChecks, result: "Pass" });
       }
-      setSelected([]);
-    }, `${selected.length} garment(s) passed Final QC`);
+      setSelected((prev) => prev.filter((id) => !passTargets.includes(id)));
+      setPassTargets(null);
+    }, `${passTargets.length} garment(s) passed Final QC`);
   };
 
   const submitFail = (e: FormEvent) => {
@@ -120,7 +130,7 @@ export function FinalQcTab({
                   <td style={{ display: "flex", gap: "0.35rem" }}>
                     <button
                       className="filter-button"
-                      onClick={() => transact(() => recordQc({ garmentId: g.id, inspectorId, checks: { ...ALL_OK }, result: "Pass" }), `${g.id} passed QC`)}
+                      onClick={() => { setPassChecks({ ...ALL_OK }); setPassTargets([g.id]); }}
                     >
                       <Check size={13} /> Pass
                     </button>
@@ -138,10 +148,54 @@ export function FinalQcTab({
         </table>
       </div>
 
+      {passTargets && (
+        <div className="modal-backdrop" onClick={(e) => { if (e.currentTarget === e.target) setPassTargets(null); }}>
+          <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
+            <div className="dialog-header">
+              <div>
+                <span className="eyebrow">FINAL QC · CONFIRM PASS</span>
+                <h3>Confirm 5-point checklist ({passTargets.length} garment{passTargets.length === 1 ? "" : "s"})</h3>
+              </div>
+              <button className="icon-button" onClick={() => setPassTargets(null)}>✕</button>
+            </div>
+            <form className="dialog-form" onSubmit={confirmPass}>
+              <div className="form-field">
+                <span>All five checks must be confirmed OK</span>
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", fontSize: "0.85rem" }}>
+                  {(
+                    [
+                      ["stitching", "Stitching"],
+                      ["looseThreads", "Loose threads"],
+                      ["buttonSecurity", "Button security"],
+                      ["sizingAccuracy", "Sizing accuracy"],
+                      ["fabricDefects", "Fabric defects"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label key={key} style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        style={{ width: "auto", margin: 0 }}
+                        checked={passChecks[key]}
+                        onChange={(e) => setPassChecks((prev) => ({ ...prev, [key]: e.currentTarget.checked }))}
+                      />
+                      {label} OK
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div className="dialog-footer">
+                <Button type="button" variant="outline" className="button-muted" onClick={() => setPassTargets(null)}>Cancel</Button>
+                <Button type="submit" className="button-primary">Confirm &amp; pass</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {failGarment && (
         <div className="modal-backdrop" onClick={(e) => { if (e.currentTarget === e.target) setFailGarment(null); }}>
           <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-            <div className="dialog-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div className="dialog-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
                 <span className="eyebrow">{failGarment.id} · QC FAIL</span>
                 <h3>Record QC failure</h3>
@@ -173,7 +227,7 @@ export function FinalQcTab({
                   ))}
                 </div>
               </div>
-              <div className="form-grid-2">
+              <div className="form-two-columns">
                 <label className="form-field">
                   <span>Return to</span>
                   <Select value={returnTo} onValueChange={(v) => setReturnTo(v as "Stitching" | "Hemming")}>
@@ -193,7 +247,7 @@ export function FinalQcTab({
                 <span>Notes</span>
                 <input value={notes} onChange={(e) => setNotes(e.currentTarget.value)} placeholder="Optional notes" />
               </label>
-              <div className="dialog-actions">
+              <div className="dialog-footer">
                 <Button type="button" variant="outline" className="button-muted" onClick={() => setFailGarment(null)}>Cancel</Button>
                 <Button type="submit" className="button-primary">Fail &amp; return</Button>
               </div>

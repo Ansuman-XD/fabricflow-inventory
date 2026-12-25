@@ -185,7 +185,7 @@ export function LayeringCuttingTab({
       {patternsLot && (
         <div className="modal-backdrop" onClick={() => setPatternsLot(null)}>
           <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-            <div className="dialog-head">
+            <div className="dialog-header">
               <div>
                 <span className="eyebrow">{patternsLot.id} · CUTTING</span>
                 <h3>Start cutting</h3>
@@ -197,7 +197,7 @@ export function LayeringCuttingTab({
                 <input type="checkbox" checked={patternsTick} onChange={(e) => setPatternsTick(e.currentTarget.checked)} />
                 <span>Patterns and markings applied</span>
               </label>
-              <div className="dialog-actions">
+              <div className="dialog-footer">
                 <Button type="button" variant="outline" className="button-muted" onClick={() => setPatternsLot(null)}>Cancel</Button>
                 <Button
                   type="button"
@@ -268,7 +268,7 @@ function LayeringDialog({
   return (
     <div className="modal-backdrop" onClick={(e) => { if (e.currentTarget === e.target) onClose(); }}>
       <div className="dialog-card" style={{ maxWidth: "42rem" }} onClick={(e) => e.stopPropagation()}>
-        <div className="dialog-head">
+        <div className="dialog-header">
           <div>
             <span className="eyebrow">{lot.id} · LAYERING</span>
             <h3>Issue thanas &amp; leftovers</h3>
@@ -276,7 +276,7 @@ function LayeringDialog({
           <button className="icon-button" onClick={onClose}>✕</button>
         </div>
         <form className="dialog-form" onSubmit={handleSubmit}>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Cutting master</span>
               <Select value={cuttingMasterId} onValueChange={setCuttingMasterId}>
@@ -373,16 +373,29 @@ function LayeringDialog({
             </div>
           </div>
 
-          <div style={{ fontSize: "0.85rem", padding: "0.6rem", background: "var(--muted)", borderRadius: "0.5rem" }}>
-            Calculated need: <strong>{totalNeeded.toFixed(1)} m</strong> · Selected: <strong>{totalSelected.toFixed(1)} m</strong>
-            {totalSelected > 0 && totalSelected < totalNeeded && (
-              <span style={{ display: "block", color: "#b45309", marginTop: "0.25rem" }}>
-                Warning: selected meters are below the calculated need.
-              </span>
-            )}
+          <div style={{ fontSize: "0.85rem", padding: "0.6rem", background: "var(--muted)", borderRadius: "0.5rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+            <div>
+              Total needed: <strong>{totalNeeded.toFixed(1)} m</strong> · Selected: <strong>{totalSelected.toFixed(1)} m</strong>
+            </div>
+            {[...needed.entries()].map(([fId, reqMeters]) => {
+              const fab = snapshot.fabrics.find((f) => f.id === fId);
+              const selMeters = issues.reduce((sum, iss) => {
+                const itemFab = iss.source === "roll"
+                  ? snapshot.rolls.find((r) => r.id === iss.sourceId)?.fabricId
+                  : snapshot.remnants.find((r) => r.id === iss.sourceId)?.fabricId;
+                return itemFab === fId ? sum + (Number.isFinite(iss.meters) ? iss.meters : 0) : sum;
+              }, 0);
+              const short = selMeters < reqMeters;
+              return (
+                <div key={fId} style={{ display: "flex", justifyContent: "space-between", color: short ? "#b45309" : "inherit" }}>
+                  <span>{fab?.name ?? fId}: need <strong>{reqMeters.toFixed(1)} m</strong></span>
+                  <span>selected <strong>{selMeters.toFixed(1)} m</strong>{short ? " (short)" : ""}</span>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="dialog-actions">
+          <div className="dialog-footer">
             <Button type="button" variant="outline" className="button-muted" onClick={onClose}>Cancel</Button>
             <Button type="submit" className="button-primary">Start layering</Button>
           </div>
@@ -428,7 +441,7 @@ function CompleteCuttingDialog({
   return (
     <div className="modal-backdrop" onClick={(e) => { if (e.currentTarget === e.target) onClose(); }}>
       <div className="dialog-card" style={{ maxWidth: "38rem" }} onClick={(e) => e.stopPropagation()}>
-        <div className="dialog-head">
+        <div className="dialog-header">
           <div>
             <span className="eyebrow">{lot.id} · COMPLETE CUTTING</span>
             <h3>Record cut pieces &amp; leftovers</h3>
@@ -472,7 +485,7 @@ function CompleteCuttingDialog({
             </table>
           </div>
 
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             {lotFabricIds.map((fId) => {
               const fab = snapshot.fabrics.find((f) => f.id === fId);
               return (
@@ -494,7 +507,7 @@ function CompleteCuttingDialog({
             </label>
           </div>
 
-          <div className="dialog-actions">
+          <div className="dialog-footer">
             <Button type="button" variant="outline" className="button-muted" onClick={onClose}>Cancel</Button>
             <Button type="submit" className="button-primary">Complete cutting</Button>
           </div>

@@ -116,7 +116,7 @@ export function SuppliersTab({
       {(adding || editing) && (
         <div className="modal-backdrop" onClick={() => { setAdding(false); setEditing(null); }}>
           <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-            <div className="dialog-head">
+            <div className="dialog-header">
               <div>
                 <span className="eyebrow">SUPPLIER</span>
                 <h3>{editing ? `Edit ${editing.code}` : "Add supplier"}</h3>
@@ -134,7 +134,7 @@ export function SuppliersTab({
                 <span>City</span>
                 <input value={city} onChange={(e) => setCity(e.currentTarget.value)} placeholder="e.g. Surat" required />
               </label>
-              <div className="dialog-actions">
+              <div className="dialog-footer">
                 <Button type="button" variant="outline" className="button-muted" onClick={() => { setAdding(false); setEditing(null); }}>
                   Cancel
                 </Button>
@@ -207,7 +207,7 @@ export function FabricDialog({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-        <div className="dialog-head">
+        <div className="dialog-header">
           <div>
             <span className="eyebrow">FABRIC CATALOG</span>
             <h3>{fabric ? `Edit ${fabric.name}` : "Add fabric"}</h3>
@@ -215,7 +215,7 @@ export function FabricDialog({
           <button className="icon-button" onClick={onClose}>✕</button>
         </div>
         <form className="dialog-form" onSubmit={handleSubmit}>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Fabric name</span>
               <input value={name} onChange={(e) => setName(e.currentTarget.value)} required />
@@ -239,7 +239,7 @@ export function FabricDialog({
               <input value={customCategory} onChange={(e) => setCustomCategory(e.currentTarget.value)} placeholder="e.g. Jacquard" required />
             </label>
           )}
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Pattern {patternRequired ? "(required)" : "(optional)"}</span>
               <input value={pattern} onChange={(e) => setPattern(e.currentTarget.value)} placeholder="e.g. Ikat, Twill" required={patternRequired} />
@@ -249,7 +249,7 @@ export function FabricDialog({
               <input value={shade} onChange={(e) => setShade(e.currentTarget.value)} placeholder="e.g. Emerald" required />
             </label>
           </div>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Colour</span>
               <input value={color} onChange={(e) => setColor(e.currentTarget.value)} placeholder="e.g. Green" required />
@@ -259,7 +259,7 @@ export function FabricDialog({
               <input value={type} onChange={(e) => setType(e.currentTarget.value)} placeholder="e.g. Cotton" required />
             </label>
           </div>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>GSM</span>
               <input type="number" min="1" value={gsm} onChange={(e) => setGsm(e.currentTarget.value)} required />
@@ -276,7 +276,7 @@ export function FabricDialog({
               </Select>
             </label>
           </div>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Rate / m (₹)</span>
               <input type="number" min="0" step="0.01" value={ratePerMeter} onChange={(e) => setRatePerMeter(e.currentTarget.value)} required />
@@ -286,7 +286,7 @@ export function FabricDialog({
               <input type="number" min="0" value={lowStockThreshold} onChange={(e) => setLowStockThreshold(e.currentTarget.value)} required />
             </label>
           </div>
-          <div className="dialog-actions">
+          <div className="dialog-footer">
             <Button type="button" variant="outline" className="button-muted" onClick={onClose}>Cancel</Button>
             <Button type="submit" className="button-primary">{fabric ? "Save fabric" : "Add fabric"}</Button>
           </div>
@@ -432,7 +432,7 @@ function DesignDialog({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-        <div className="dialog-head">
+        <div className="dialog-header">
           <div>
             <span className="eyebrow">STYLE LIBRARY</span>
             <h3>{design ? `Edit ${design.code}` : "Add design"}</h3>
@@ -444,7 +444,7 @@ function DesignDialog({
             <span>Design name</span>
             <input value={name} onChange={(e) => setName(e.currentTarget.value)} placeholder="e.g. Festive Anarkali" required />
           </label>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Design code</span>
               <input value={code} onChange={(e) => setCode(e.currentTarget.value)} placeholder="e.g. AN-501" required />
@@ -499,7 +499,7 @@ function DesignDialog({
               </Button>
             </div>
           </div>
-          <div className="dialog-actions">
+          <div className="dialog-footer">
             <Button type="button" variant="outline" className="button-muted" onClick={onClose}>Cancel</Button>
             <Button type="submit" className="button-primary">{design ? "Save design" : "Create design"}</Button>
           </div>
@@ -557,7 +557,7 @@ function CombinationDialog({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-        <div className="dialog-head">
+        <div className="dialog-header">
           <div>
             <span className="eyebrow">{design.code} · COMBINATION</span>
             <h3>{combo ? `Edit ${combo.code}` : "Add combination"}</h3>
@@ -565,7 +565,7 @@ function CombinationDialog({
           <button className="icon-button" onClick={onClose}>✕</button>
         </div>
         <form className="dialog-form" onSubmit={handleSubmit}>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Combination name</span>
               <input value={name} onChange={(e) => setName(e.currentTarget.value)} placeholder="e.g. Green + Purple" required />
@@ -656,7 +656,7 @@ function CombinationDialog({
             </div>
           </div>
 
-          <div className="dialog-actions">
+          <div className="dialog-footer">
             <Button type="button" variant="outline" className="button-muted" onClick={onClose}>Cancel</Button>
             <Button type="submit" className="button-primary">{combo ? "Save combination" : "Add combination"}</Button>
           </div>
@@ -724,7 +724,7 @@ export function WorkOrderDialog({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="dialog-card" style={{ maxWidth: "42rem" }} onClick={(e) => e.stopPropagation()}>
-        <div className="dialog-head">
+        <div className="dialog-header">
           <div>
             <span className="eyebrow">WORK ORDER</span>
             <h3>Create work order</h3>
@@ -732,7 +732,7 @@ export function WorkOrderDialog({
           <button className="icon-button" onClick={onClose}>✕</button>
         </div>
         <form className="dialog-form" onSubmit={handleSubmit}>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Design</span>
               <Select
@@ -817,7 +817,7 @@ export function WorkOrderDialog({
             </div>
           </div>
 
-          <div className="dialog-actions">
+          <div className="dialog-footer">
             <Button type="button" variant="outline" className="button-muted" onClick={onClose}>Cancel</Button>
             <Button type="submit" className="button-primary" disabled={totalPieces <= 0}>Create work order</Button>
           </div>

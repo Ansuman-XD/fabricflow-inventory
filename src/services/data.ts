@@ -704,7 +704,13 @@ function makeSnapshot(state: DemoStore, user: DemoUser): DemoSnapshot {
     accessoryTransactions: owner ? state.accessoryTransactions : [],
     designs: owner ? state.designs : state.designs.filter((design) => lots.some((lot) => lot.designId === design.id)),
     lots,
-    garments: owner ? state.garments : state.garments.filter((g) => allowedLotIds.has(g.lotId)),
+    garments: owner
+      ? state.garments
+      : (() => {
+          const ownBundles = state.bundles.filter((b) => assignments.some((a) => a.id === b.assignmentId));
+          const ownIds = new Set(ownBundles.flatMap((b) => b.garmentIds));
+          return state.garments.filter((g) => ownIds.has(g.id));
+        })(),
     bundles: owner ? state.bundles : state.bundles.filter((b) => assignments.some((a) => a.id === b.assignmentId)),
     qcAttempts: owner ? state.qcAttempts : [],
     remnants: owner ? state.remnants : [],
@@ -1331,7 +1337,13 @@ export function completeCutting(input: {
   }
   if (totalCut <= 0) throw new Error("Enter at least one cut piece.");
 
+  const lotFabricIds = new Set(lot.fabricIssues.map((fi) => fi.fabricId));
   const validLeftovers = input.leftovers.filter((l) => l.meters > 0);
+  for (const lo of validLeftovers) {
+    if (!lotFabricIds.has(lo.fabricId)) {
+      throw new Error("Leftover fabric was not issued to this lot.");
+    }
+  }
   const leftoverSum = validLeftovers.reduce((sum, l) => sum + l.meters, 0);
   if (lotAccountedMeters(state, lot) + input.wastageMeters + leftoverSum > lot.issuedMeters) {
     throw new Error("Wastage plus leftovers cannot exceed issued meters for this lot.");
@@ -1460,6 +1472,24 @@ export function createAssignment(input: {
   persist(state);
 }
 
+function resolveGarmentFaultFabric(state: DemoStore, garment: Garment, fabricId?: string): string | undefined {
+  const lot = state.lots.find((l) => l.id === garment.lotId);
+  const design = state.designs.find((d) => d.id === lot?.designId);
+  const combo = design?.combinations.find((c) => c.id === garment.combinationId);
+  const comboFabrics = combo?.fabrics.map((f) => f.fabricId) ?? [];
+  if (fabricId) {
+    if (comboFabrics.length > 0 && !comboFabrics.includes(fabricId)) {
+      throw new Error("Selected fabric is not part of this garment's combination.");
+    }
+    return fabricId;
+  }
+  if (comboFabrics.length === 1) return comboFabrics[0];
+  if (comboFabrics.length > 1) {
+    throw new Error("Select which fabric has the fault.");
+  }
+  return lot?.fabricIssues[0]?.fabricId;
+}
+
 export function flagDefect(input: {
   garmentId: string;
   fabricId?: string;
@@ -1477,9 +1507,13 @@ export function flagDefect(input: {
       throw new Error("You can only flag defects on your own assignments.");
     }
   }
+  const resolvedFabricId =
+    input.reason.toLowerCase().includes("fabric fault") || input.fabricId
+      ? resolveGarmentFaultFabric(state, garment, input.fabricId)
+      : undefined;
   garment.hold = {
     reason: `On Hold - Defect Found${input.reason.trim() ? `: ${input.reason.trim()}` : ""}`,
-    ...(input.fabricId ? { fabricId: input.fabricId } : {}),
+    ...(resolvedFabricId ? { fabricId: resolvedFabricId } : {}),
     ...(input.notes?.trim() ? { notes: input.notes.trim() } : {}),
     flaggedAt: new Date().toISOString(),
     flaggedBy: user.name,
@@ -1532,6 +1566,7 @@ export function recordProduction(
   input: Omit<ProductionEntry, "id" | "date" | "workerId" | "lotId"> & {
     date?: string;
     returnedFabricId?: string;
+    defectFabricId?: string;
     goodGarmentIds?: string[];
     defectiveGarmentIds?: string[];
   },
@@ -1556,6 +1591,9 @@ export function recordProduction(
     for (const gId of input.goodGarmentIds) {
       const g = state.garments.find((item) => item.id === gId);
       if (!g) throw new Error(`Garment ${gId} not found.`);
+      if (assignment.bundleId && (g.bundleId !== assignment.bundleId || g.stage !== "Stitching")) {
+        throw new Error(`Garment ${g.id} is not in this assignment's bundle or not in Stitching.`);
+      }
       moveGarmentStage(g, "Hemming", user, "Stitching completed");
     }
   }
@@ -1564,13 +1602,20 @@ export function recordProduction(
     if (input.defectiveGarmentIds.length !== input.defects) {
       throw new Error("Selected defective garments must equal the entered defects.");
     }
+    for (const gId of input.defectiveGarmentIds) {
+      const g = state.garments.find((item) => item.id === gId);
+      if (!g) throw new Error(`Garment ${gId} not found.`);
+      if (assignment.bundleId && (g.bundleId !== assignment.bundleId || g.stage !== "Stitching")) {
+        throw new Error(`Garment ${g.id} is not in this assignment's bundle or not in Stitching.`);
+      }
+    }
     if (input.defectReason === "Fabric fault") {
       for (const gId of input.defectiveGarmentIds) {
-        const g = state.garments.find((item) => item.id === gId);
-        if (!g) throw new Error(`Garment ${gId} not found.`);
+        const g = state.garments.find((item) => item.id === gId)!;
+        const resolvedFabricId = resolveGarmentFaultFabric(state, g, input.defectFabricId);
         g.hold = {
           reason: "On Hold - Defect Found: Fabric fault",
-          ...(lot.fabricIssues[0]?.fabricId ? { fabricId: lot.fabricIssues[0].fabricId } : {}),
+          ...(resolvedFabricId ? { fabricId: resolvedFabricId } : {}),
           ...(input.notes.trim() ? { notes: input.notes.trim() } : {}),
           flaggedAt: new Date().toISOString(),
           flaggedBy: user.name,
@@ -1586,6 +1631,9 @@ export function recordProduction(
       throw new Error("Choose which fabric was returned.");
     }
     returnedFabricId = returnedFabricId ?? lotFabricIds[0];
+    if (returnedFabricId && lotFabricIds.length > 0 && !lotFabricIds.includes(returnedFabricId)) {
+      throw new Error("Returned fabric was not issued to this lot.");
+    }
     if (returnedFabricId) {
       const fab = state.fabrics.find((f) => f.id === returnedFabricId);
       if (!fab) throw new Error("Invalid returned fabric.");
@@ -1602,7 +1650,7 @@ export function recordProduction(
     }
   }
 
-  const { returnedFabricId: _ignored, ...entryRest } = input;
+  const { returnedFabricId: _ignored, defectFabricId: _ignored2, goodGarmentIds: _g, defectiveGarmentIds: _d, ...entryRest } = input;
   const entry: ProductionEntry = { ...entryRest, id: `PR-${String(state.sequence++).padStart(3, "0")}`, date: input.date ?? dateAgo(0), workerId: worker.id, lotId: lot.id };
   state.productionEntries.unshift(entry);
 
@@ -1843,34 +1891,38 @@ export function completeHemming(input: { garmentIds: string[]; workerId: string 
     return g;
   });
 
-  // Calculate total trim deductions only for garments with trimsDeducted === false
-  const deductions = new Map<string, { qty: number; lotId: string }>();
+  // Calculate total trim deductions per (accessoryId, lotId) only for garments with trimsDeducted === false
+  const deductions = new Map<string, { accId: string; qty: number; lotId: string }>();
+  const totalByAcc = new Map<string, number>();
   for (const g of garments) {
     if (g.trimsDeducted) continue;
     const lot = state.lots.find((l) => l.id === g.lotId);
     const design = state.designs.find((d) => d.id === lot?.designId);
     for (const trim of design?.trims ?? []) {
-      const prev = deductions.get(trim.accessoryId);
-      deductions.set(trim.accessoryId, {
+      const key = `${trim.accessoryId}::${g.lotId}`;
+      const prev = deductions.get(key);
+      deductions.set(key, {
+        accId: trim.accessoryId,
         qty: money((prev?.qty ?? 0) + trim.quantityPerGarment),
         lotId: g.lotId,
       });
+      totalByAcc.set(trim.accessoryId, money((totalByAcc.get(trim.accessoryId) ?? 0) + trim.quantityPerGarment));
     }
   }
 
   // Validate stock before mutating anything
-  for (const [accId, req] of deductions.entries()) {
+  for (const [accId, reqQty] of totalByAcc.entries()) {
     const acc = state.accessories.find((a) => a.id === accId);
     if (!acc) throw new Error(`Accessory ${accId} not found.`);
-    if (acc.quantity < req.qty) {
-      throw new Error(`Insufficient ${acc.name}: need ${req.qty} ${acc.unit}, only ${acc.quantity} ${acc.unit} in stock.`);
+    if (acc.quantity < reqQty) {
+      throw new Error(`Insufficient ${acc.name}: need ${reqQty} ${acc.unit}, only ${acc.quantity} ${acc.unit} in stock.`);
     }
   }
 
   // Apply deductions and move garments
   const today = dateAgo(0);
-  for (const [accId, req] of deductions.entries()) {
-    const acc = state.accessories.find((a) => a.id === accId)!;
+  for (const req of deductions.values()) {
+    const acc = state.accessories.find((a) => a.id === req.accId)!;
     acc.quantity = money(acc.quantity - req.qty);
     state.accessoryTransactions.unshift({
       id: `AT-${String(state.sequence++).padStart(3, "0")}`,
@@ -2045,8 +2097,9 @@ export function completeLot(lotId: string): number {
   const state = readStore();
   const user = requireOwner(state);
   const lot = state.lots.find((item) => item.id === lotId);
-  if (!lot || lot.status === "Closed") throw new Error("This lot cannot be completed.");
+  if (!lot || lot.status !== "In Progress") throw new Error("Only an In Progress lot can be completed.");
   const lotGarments = state.garments.filter((g) => g.lotId === lot.id);
+  if (!lotGarments.length) throw new Error("Lot must have at least one cut garment before completing.");
   if (lotGarments.some((g) => g.stage !== "Finished")) {
     throw new Error("All cut garments must be Finished before completing this lot.");
   }

@@ -10,6 +10,7 @@ import {
   retireAccessory,
   retireMaterialCategory,
   updateAccessory,
+  updateMaterialCategory,
   type Accessory,
   type DemoSnapshot,
 } from "@/services/data";
@@ -134,6 +135,19 @@ export function TrimsAccessoriesTab({
                 <button
                   type="button"
                   style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: "0.75rem" }}
+                  onClick={() => {
+                    const next = window.prompt("Rename category", c.name);
+                    if (next && next.trim()) {
+                      transact(() => updateMaterialCategory({ id: c.id, name: next.trim(), ...(c.parentId ? { parentId: c.parentId } : {}) }), "Category renamed");
+                    }
+                  }}
+                  title="Rename category"
+                >
+                  ✎
+                </button>
+                <button
+                  type="button"
+                  style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: "0.75rem" }}
                   onClick={() => transact(() => retireMaterialCategory(c.id), `${c.name} retired`)}
                   title="Retire category"
                 >
@@ -192,7 +206,7 @@ function AccessoryDialog({
   return (
     <div className="modal-backdrop" onClick={(e) => { if (e.currentTarget === e.target) onClose(); }}>
       <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-        <div className="dialog-head">
+        <div className="dialog-header">
           <div>
             <span className="eyebrow">ACCESSORY</span>
             <h3>{item ? `Edit ${item.name}` : "Add accessory"}</h3>
@@ -200,7 +214,7 @@ function AccessoryDialog({
           <button className="icon-button" onClick={onClose}>✕</button>
         </div>
         <form className="dialog-form" onSubmit={handleSubmit}>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Name</span>
               <input value={name} onChange={(e) => setName(e.currentTarget.value)} required />
@@ -217,7 +231,7 @@ function AccessoryDialog({
               </Select>
             </label>
           </div>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Unit</span>
               <input value={unit} onChange={(e) => setUnit(e.currentTarget.value)} placeholder="pcs / cones / m" required />
@@ -233,7 +247,7 @@ function AccessoryDialog({
               <input type="number" min="0" step="0.1" value={quantity} onChange={(e) => setQuantity(e.currentTarget.value)} required />
             </label>
           )}
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Design code (Buttons)</span>
               <input value={designCode} onChange={(e) => setDesignCode(e.currentTarget.value)} placeholder="e.g. BTN-WD-01" />
@@ -250,7 +264,7 @@ function AccessoryDialog({
               </Select>
             </label>
           </div>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Colour (Lining / Threads)</span>
               <input value={color} onChange={(e) => setColor(e.currentTarget.value)} placeholder="e.g. Blue" />
@@ -260,7 +274,7 @@ function AccessoryDialog({
               <input value={shade} onChange={(e) => setShade(e.currentTarget.value)} placeholder="e.g. Navy" />
             </label>
           </div>
-          <div className="dialog-actions">
+          <div className="dialog-footer">
             <Button type="button" variant="outline" className="button-muted" onClick={onClose}>Cancel</Button>
             <Button type="submit" className="button-primary">{item ? "Save" : "Add accessory"}</Button>
           </div>
@@ -297,7 +311,7 @@ function ReceiveAccessoryDialog({
   return (
     <div className="modal-backdrop" onClick={(e) => { if (e.currentTarget === e.target) onClose(); }}>
       <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-        <div className="dialog-head">
+        <div className="dialog-header">
           <div>
             <span className="eyebrow">RECEIVE STOCK</span>
             <h3>{item.name}</h3>
@@ -305,7 +319,7 @@ function ReceiveAccessoryDialog({
           <button className="icon-button" onClick={onClose}>✕</button>
         </div>
         <form className="dialog-form" onSubmit={handleSubmit}>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Quantity ({item.unit})</span>
               <input type="number" min="0.1" step="0.1" value={quantity} onChange={(e) => setQuantity(e.currentTarget.value)} required />
@@ -315,7 +329,7 @@ function ReceiveAccessoryDialog({
               <input type="date" value={date} onChange={(e) => setDate(e.currentTarget.value)} required />
             </label>
           </div>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Supplier</span>
               <Select value={supplierId} onValueChange={setSupplierId}>
@@ -332,7 +346,7 @@ function ReceiveAccessoryDialog({
               <input value={invoiceNo} onChange={(e) => setInvoiceNo(e.currentTarget.value)} placeholder="e.g. TRM-205" />
             </label>
           </div>
-          <div className="dialog-actions">
+          <div className="dialog-footer">
             <Button type="button" variant="outline" className="button-muted" onClick={onClose}>Cancel</Button>
             <Button type="submit" className="button-primary">Receive stock</Button>
           </div>

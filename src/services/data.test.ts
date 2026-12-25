@@ -9,6 +9,7 @@ import {
   completeCutting,
   completeHemming,
   completeIroning,
+  completeLot,
   completeRework,
   confirmInspection,
   createAssignment,
@@ -672,5 +673,137 @@ describe("Phase 8: Full end-to-end workflow and security guards", () => {
     expect(snap.fabrics.every((f) => f.ratePerMeter === undefined)).toBe(true);
     expect(snap.workers.every((w) => w.lossValue === undefined)).toBe(true);
     expect(snap.assignments.every((a) => a.workerId === snap.user.workerId)).toBe(true);
+  });
+});
+
+describe("Workflow review fixes", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    signIn("owner", "owner123");
+  });
+
+  it("Item 1: requires defectFabricId from garment combination on Fabric fault in recordProduction & flagDefect", () => {
+    // LOT-26046 is Kurti (CB-05: F-07 + F-11) in In Layering
+    startCutting("LOT-26046", true);
+    const garments = completeCutting({
+      lotId: "LOT-26046",
+      cut: [
+        { combinationId: "CB-05", size: "M", quantity: 2 },
+        { combinationId: "CB-05", size: "L", quantity: 2 },
+      ],
+      leftovers: [],
+      wastageMeters: 0,
+    });
+    const bundle = createBundle({ lotId: "LOT-26046", combinationId: "CB-05", size: "M", quantity: 2 });
+    createAssignment({ bundleId: bundle.id, workerId: "W-02", metersGiven: 5, dueDate: "2026-12-31" });
+    const assignment = getDemoSnapshot()!.assignments[0]!;
+
+    // flagDefect without defectFabricId on 2-fabric combo should throw
+    expect(() =>
+      flagDefect({ garmentId: garments[0]!.id, reason: "Fabric fault" }),
+    ).toThrow(/fabric/i);
+
+    // flagDefect with fabric not in combination (F-01) should throw
+    expect(() =>
+      flagDefect({ garmentId: garments[0]!.id, fabricId: "F-01", reason: "Fabric fault" }),
+    ).toThrow(/combination/i);
+
+    // recordProduction with Fabric fault and defectFabricId = F-11 sets hold.fabricId to F-11
+    recordProduction({
+      assignmentId: assignment.id,
+      piecesCompleted: 1,
+      defects: 1,
+      wastageMeters: 0,
+      wastageTag: "Measured",
+      returnedMeters: 0,
+      defectReason: "Fabric fault",
+      defectFabricId: "F-11",
+      notes: "Purple fabric tear",
+      goodGarmentIds: [garments[0]!.id],
+      defectiveGarmentIds: [garments[1]!.id],
+    });
+    const held = getDemoSnapshot()!.garments.find((g) => g.id === garments[1]!.id)!;
+    expect(held.hold?.fabricId).toBe("F-11");
+  });
+
+  it("Item 2: rejects leftover/returned fabric not issued to the lot", () => {
+    expect(() =>
+      completeCutting({
+        lotId: "LOT-26047",
+        cut: [{ combinationId: "CB-01", size: "M", quantity: 5 }],
+        leftovers: [{ fabricId: "F-03", meters: 2 }],
+        wastageMeters: 0,
+      }),
+    ).toThrow(/not issued/i);
+
+    expect(() =>
+      recordProduction({
+        assignmentId: "AS-001",
+        piecesCompleted: 0,
+        defects: 0,
+        wastageMeters: 0,
+        wastageTag: "Measured",
+        returnedMeters: 2,
+        returnedFabricId: "F-03",
+        defectReason: "Other",
+        notes: "",
+      }),
+    ).toThrow(/not issued/i);
+  });
+
+  it("Item 4: completeLot rejects Planned lot with no garments", () => {
+    expect(() => completeLot("LOT-26044")).toThrow(/In Progress|garments/i);
+  });
+
+  it("Item 13: recordProduction rejects garment IDs not in assignment's own bundle", () => {
+    // AS-003 has bundle BD-003 (G-0005..G-0008). Pass G-0013 (from LOT-26043) to AS-003
+    expect(() =>
+      recordProduction({
+        assignmentId: "AS-003",
+        piecesCompleted: 1,
+        defects: 0,
+        wastageMeters: 0,
+        wastageTag: "Measured",
+        returnedMeters: 0,
+        defectReason: "Other",
+        notes: "",
+        goodGarmentIds: ["G-0013"],
+        defectiveGarmentIds: [],
+      }),
+    ).toThrow(/bundle/i);
+  });
+
+  it("Item 14: staff only sees garments in their own bundles", () => {
+    signIn("staff", "staff123");
+    const snap = getDemoSnapshot()!;
+    const ownBundleGarmentIds = new Set(snap.bundles.flatMap((b) => b.garmentIds));
+    expect(snap.garments.every((g) => ownBundleGarmentIds.has(g.id))).toBe(true);
+  });
+
+  it("Item 15: completeHemming across multiple lots records accessoryTransactions per lot", () => {
+    const gLot42 = getDemoSnapshot()!.garments.find((g) => g.lotId === "LOT-26042" && g.stage === "Hemming")!;
+    // Move a LOT-26043 garment to Hemming
+    const gLot43 = getDemoSnapshot()!.garments.find((g) => g.lotId === "LOT-26043" && g.stage === "Awaiting Bundle")!;
+    const b = createBundle({ lotId: "LOT-26043", combinationId: "CB-03", size: gLot43.size, quantity: 1 });
+    createAssignment({ bundleId: b.id, workerId: "W-02", metersGiven: 2, dueDate: "2026-12-31" });
+    recordProduction({
+      assignmentId: getDemoSnapshot()!.assignments[0]!.id,
+      piecesCompleted: 1,
+      defects: 0,
+      wastageMeters: 0,
+      wastageTag: "Measured",
+      returnedMeters: 0,
+      defectReason: "Other",
+      notes: "",
+      goodGarmentIds: [gLot43.id],
+      defectiveGarmentIds: [],
+    });
+
+    const txBefore = getDemoSnapshot()!.accessoryTransactions.length;
+    completeHemming({ garmentIds: [gLot42.id, gLot43.id], workerId: "W-04" });
+    const newTxs = getDemoSnapshot()!.accessoryTransactions.slice(0, getDemoSnapshot()!.accessoryTransactions.length - txBefore);
+    const lotIds = new Set(newTxs.map((t) => t.lotId));
+    expect(lotIds.has("LOT-26042")).toBe(true);
+    expect(lotIds.has("LOT-26043")).toBe(true);
   });
 });

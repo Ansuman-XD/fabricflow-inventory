@@ -12,12 +12,13 @@ export function TaggingTab({
 }: {
   snapshot: DemoSnapshot;
   transact: TransactFn;
-  onGoToLabels: () => void;
+  onGoToLabels: (lotId?: string) => void;
 }) {
   const isOwner = snapshot.user.role === "owner";
   const waiting = snapshot.garments.filter((g) => g.stage === "Tagging" && !g.hold);
   const [selected, setSelected] = useState<string[]>([]);
   const [lastTaggedCount, setLastTaggedCount] = useState(0);
+  const [lastTaggedLotId, setLastTaggedLotId] = useState<string | undefined>(undefined);
 
   const toggle = (id: string) => {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -32,7 +33,7 @@ export function TaggingTab({
         </div>
         <div className="table-tools" style={{ gap: "0.5rem" }}>
           {lastTaggedCount > 0 && (
-            <Button variant="outline" className="button-muted" onClick={onGoToLabels}>
+            <Button variant="outline" className="button-muted" onClick={() => onGoToLabels(lastTaggedLotId)}>
               <Printer size={15} /> Print {lastTaggedCount} label{lastTaggedCount === 1 ? "" : "s"}
             </Button>
           )}
@@ -44,6 +45,7 @@ export function TaggingTab({
                 transact(() => {
                   const pieces = tagGarments(selected);
                   setLastTaggedCount(pieces.length);
+                  setLastTaggedLotId(pieces[0]?.lotId);
                   setSelected([]);
                 }, `${selected.length} garment(s) tagged`)
               }

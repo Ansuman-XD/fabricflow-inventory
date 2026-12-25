@@ -107,7 +107,7 @@ export function BundlesTab({
       {creating && (
         <div className="modal-backdrop" onClick={() => setCreating(false)}>
           <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-            <div className="dialog-head">
+            <div className="dialog-header">
               <div>
                 <span className="eyebrow">BUNDLING</span>
                 <h3>Create size bundle</h3>
@@ -131,15 +131,22 @@ export function BundlesTab({
                   </SelectContent>
                 </Select>
               </label>
-              <div className="form-grid-2">
+              <div className="form-two-columns">
                 <label className="form-field">
                   <span>Combination</span>
                   <Select value={activeComboId} onValueChange={setCombinationId}>
                     <SelectTrigger><SelectValue placeholder="No unbundled" /></SelectTrigger>
                     <SelectContent>
-                      {comboIds.map((cId) => (
-                        <SelectItem key={cId} value={cId}>{cId}</SelectItem>
-                      ))}
+                      {comboIds.map((cId) => {
+                        const lotObj = snapshot.lots.find((l) => l.id === activeLotId);
+                        const desObj = snapshot.designs.find((d) => d.id === lotObj?.designId);
+                        const cbObj = desObj?.combinations.find((c) => c.id === cId);
+                        return (
+                          <SelectItem key={cId} value={cId}>
+                            {cbObj ? `${cbObj.code} · ${cbObj.name}` : cId}
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                 </label>
@@ -159,7 +166,7 @@ export function BundlesTab({
                 <span>Quantity</span>
                 <input type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.currentTarget.value)} required />
               </label>
-              <div className="dialog-actions">
+              <div className="dialog-footer">
                 <Button type="button" variant="outline" className="button-muted" onClick={() => setCreating(false)}>Cancel</Button>
                 <Button type="submit" className="button-primary" disabled={!activeComboId || !activeSize}>Create bundle</Button>
               </div>
@@ -269,7 +276,7 @@ export function HoldQueueTab({
       {resolving && (
         <div className="modal-backdrop" onClick={() => setResolving(null)}>
           <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-            <div className="dialog-head">
+            <div className="dialog-header">
               <div>
                 <span className="eyebrow">{resolving.id} · RESOLVE HOLD</span>
                 <h3>Assign replacement fabric</h3>
@@ -277,7 +284,7 @@ export function HoldQueueTab({
               <button className="icon-button" onClick={() => setResolving(null)}>✕</button>
             </div>
             <form className="dialog-form" onSubmit={handleResolve}>
-              <div className="form-grid-2">
+              <div className="form-two-columns">
                 <label className="form-field">
                   <span>Source</span>
                   <Select value={source} onValueChange={(v) => setSource(v as "roll" | "remnant")}>
@@ -308,7 +315,7 @@ export function HoldQueueTab({
                 <span>Replacement meters</span>
                 <input type="number" min="0.1" step="0.1" value={meters} onChange={(e) => setMeters(e.currentTarget.value)} required />
               </label>
-              <div className="dialog-actions">
+              <div className="dialog-footer">
                 <Button type="button" variant="outline" className="button-muted" onClick={() => setResolving(null)}>Cancel</Button>
                 <Button type="submit" className="button-primary">Resolve hold</Button>
               </div>
@@ -367,7 +374,7 @@ export function AssignmentDialog({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-        <div className="dialog-head">
+        <div className="dialog-header">
           <div>
             <span className="eyebrow">PRODUCTION · ASSIGNMENT</span>
             <h3>Assign bundle to karigar</h3>
@@ -399,7 +406,7 @@ export function AssignmentDialog({
               </SelectContent>
             </Select>
           </label>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Meters allocated</span>
               <input type="number" min="0.1" step="0.1" value={metersGiven} onChange={(e) => setMetersGiven(e.currentTarget.value)} required />
@@ -409,7 +416,7 @@ export function AssignmentDialog({
               <input type="date" value={dueDate} onChange={(e) => setDueDate(e.currentTarget.value)} required />
             </label>
           </div>
-          <div className="dialog-actions">
+          <div className="dialog-footer">
             <Button type="button" variant="outline" className="button-muted" onClick={onClose}>Cancel</Button>
             <Button type="submit" className="button-primary" disabled={!bundleId}>Assign bundle</Button>
           </div>
@@ -432,13 +439,20 @@ export function ProductionDialog({
   const [wastageMeters, setWastageMeters] = useState("0");
   const [wastageTag, setWastageTag] = useState<"Measured" | "Estimated">("Measured");
   const [returnedMeters, setReturnedMeters] = useState("0");
+  const [returnedFabricId, setReturnedFabricId] = useState("");
   const [defectReason, setDefectReason] = useState<DefectReason>("Stitching error");
+  const [defectFabricId, setDefectFabricId] = useState("");
   const [notes, setNotes] = useState("");
   const [goodIds, setGoodIds] = useState<string[]>([]);
   const [defectIds, setDefectIds] = useState<string[]>([]);
 
   const assignment = snapshot.assignments.find((a) => a.id === assignmentId);
+  const lot = snapshot.lots.find((l) => l.id === assignment?.lotId);
+  const design = snapshot.designs.find((d) => d.id === lot?.designId);
   const bundle = snapshot.bundles.find((b) => b.id === assignment?.bundleId);
+  const combo = design?.combinations.find((c) => c.id === bundle?.combinationId);
+  const comboFabricIds = combo?.fabrics.map((f) => f.fabricId) ?? [];
+  const lotFabricIds = [...new Set(lot?.fabricIssues.map((fi) => fi.fabricId) ?? [])];
   const bundleGarments = snapshot.garments.filter(
     (g) => bundle?.garmentIds.includes(g.id) && g.stage === "Stitching" && !g.hold,
   );
@@ -464,6 +478,12 @@ export function ProductionDialog({
         wastageTag,
         returnedMeters: Number(returnedMeters),
         defectReason,
+        ...(defectReason === "Fabric fault" && defectIds.length > 0 && comboFabricIds.length > 1
+          ? { defectFabricId: defectFabricId || comboFabricIds[0] }
+          : {}),
+        ...(Number(returnedMeters) > 0 && lotFabricIds.length > 1
+          ? { returnedFabricId: returnedFabricId || lotFabricIds[0] }
+          : {}),
         notes,
         ...(bundleGarments.length > 0 ? { goodGarmentIds: goodIds, defectiveGarmentIds: defectIds } : {}),
       });
@@ -474,7 +494,7 @@ export function ProductionDialog({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="dialog-card" style={{ maxWidth: "40rem" }} onClick={(e) => e.stopPropagation()}>
-        <div className="dialog-head">
+        <div className="dialog-header">
           <div>
             <span className="eyebrow">PRODUCTION · DAILY ENTRY</span>
             <h3>Record stitching shift</h3>
@@ -520,7 +540,7 @@ export function ProductionDialog({
             </div>
           )}
 
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Wastage (m)</span>
               <input type="number" min="0" step="0.1" value={wastageMeters} onChange={(e) => setWastageMeters(e.currentTarget.value)} required />
@@ -536,28 +556,56 @@ export function ProductionDialog({
               </Select>
             </label>
           </div>
-          <div className="form-grid-2">
+          <div className="form-two-columns">
             <label className="form-field">
               <span>Returned leftover (m)</span>
               <input type="number" min="0" step="0.1" value={returnedMeters} onChange={(e) => setReturnedMeters(e.currentTarget.value)} required />
             </label>
+          <label className="form-field">
+            <span>Defect reason</span>
+            <Select value={defectReason} onValueChange={(v) => setDefectReason(v as DefectReason)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(["Stitching error", "Fabric fault", "Size issue", "Cutting error", "Other"] as DefectReason[]).map((r) => (
+                  <SelectItem key={r} value={r}>{r}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+          {defectReason === "Fabric fault" && defectIds.length > 0 && comboFabricIds.length > 1 && (
             <label className="form-field">
-              <span>Defect reason</span>
-              <Select value={defectReason} onValueChange={(v) => setDefectReason(v as DefectReason)}>
+              <span>Which fabric is faulty?</span>
+              <Select value={defectFabricId || comboFabricIds[0] || ""} onValueChange={setDefectFabricId}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {(["Stitching error", "Fabric fault", "Size issue", "Cutting error", "Other"] as DefectReason[]).map((r) => (
-                    <SelectItem key={r} value={r}>{r}</SelectItem>
-                  ))}
+                  {comboFabricIds.map((fId) => {
+                    const f = snapshot.fabrics.find((fab) => fab.id === fId);
+                    return <SelectItem key={fId} value={fId}>{f ? `${f.name} (${f.color})` : fId}</SelectItem>;
+                  })}
                 </SelectContent>
               </Select>
             </label>
+          )}
+          {Number(returnedMeters) > 0 && lotFabricIds.length > 1 && (
+            <label className="form-field">
+              <span>Returned fabric</span>
+              <Select value={returnedFabricId || lotFabricIds[0] || ""} onValueChange={setReturnedFabricId}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {lotFabricIds.map((fId) => {
+                    const f = snapshot.fabrics.find((fab) => fab.id === fId);
+                    return <SelectItem key={fId} value={fId}>{f ? `${f.name} (${f.color})` : fId}</SelectItem>;
+                  })}
+                </SelectContent>
+              </Select>
+            </label>
+          )}
           </div>
           <label className="form-field">
             <span>Notes</span>
             <input value={notes} onChange={(e) => setNotes(e.currentTarget.value)} placeholder="Optional shift notes" />
           </label>
-          <div className="dialog-actions">
+          <div className="dialog-footer">
             <Button type="button" variant="outline" className="button-muted" onClick={onClose}>Cancel</Button>
             <Button type="submit" className="button-primary"><Plus size={14} /> Save production</Button>
           </div>
