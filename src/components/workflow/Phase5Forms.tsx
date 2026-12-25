@@ -24,7 +24,7 @@ export function TrimsAccessoriesTab({
   snapshot: DemoSnapshot;
   transact: TransactFn;
 }) {
-  const isOwner = snapshot.user.role === "owner";
+  const isOwner = true;
   const [catName, setCatName] = useState("");
   const [catParent, setCatParent] = useState("__none__");
   const [accModal, setAccModal] = useState<{ open: boolean; item: Accessory | null }>({ open: false, item: null });
@@ -363,7 +363,7 @@ export function HemmingTab({
   snapshot: DemoSnapshot;
   transact: TransactFn;
 }) {
-  const isOwner = snapshot.user.role === "owner";
+  const isOwner = true;
   const waiting = snapshot.garments.filter((g) => g.stage === "Hemming" && !g.hold);
   const [selected, setSelected] = useState<string[]>([]);
   const [workerId, setWorkerId] = useState(snapshot.workers[0]?.id ?? "");

@@ -30,7 +30,6 @@ export function SuppliersTab({
   snapshot: DemoSnapshot;
   transact: TransactFn;
 }) {
-  const isOwner = snapshot.user.role === "owner";
   const [editing, setEditing] = useState<Supplier | null>(null);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
@@ -74,11 +73,9 @@ export function SuppliersTab({
             Suppliers <span className="count-pill">{snapshot.suppliers.length} suppliers</span>
           </h3>
         </div>
-        {isOwner && (
-          <Button className="button-primary" onClick={openAdd}>
-            <Plus size={16} /> Add supplier
-          </Button>
-        )}
+        <Button className="button-primary" onClick={openAdd}>
+          <Plus size={16} /> Add supplier
+        </Button>
       </div>
       <div className="table-scroll">
         <table className="data-table">
@@ -87,28 +84,35 @@ export function SuppliersTab({
               <th>CODE</th>
               <th>SUPPLIER</th>
               <th>CITY</th>
-              {isOwner && <th>ACTIONS</th>}
+              <th>PURCHASED (₹)</th>
+              <th>ACTIONS</th>
             </tr>
           </thead>
           <tbody>
-            {snapshot.suppliers.map((supplier) => (
-              <tr key={supplier.id}>
-                <td>
-                  <span className="status-badge status-planned">{supplier.code}</span>
-                </td>
-                <td>
-                  <strong>{supplier.name}</strong>
-                </td>
-                <td>{supplier.city}</td>
-                {isOwner && (
+            {snapshot.suppliers.map((supplier) => {
+              const purchased = snapshot.purchases
+                .filter((p) => p.supplierId === supplier.id)
+                .reduce((sum, p) => sum + p.amount, 0);
+              return (
+                <tr key={supplier.id}>
+                  <td>
+                    <span className="status-badge status-planned">{supplier.code}</span>
+                  </td>
+                  <td>
+                    <strong>{supplier.name}</strong>
+                  </td>
+                  <td>{supplier.city}</td>
+                  <td>
+                    <strong>₹{Math.round(purchased).toLocaleString("en-IN")}</strong>
+                  </td>
                   <td>
                     <button className="filter-button" onClick={() => openEdit(supplier)}>
                       <Edit3 size={14} /> Edit
                     </button>
                   </td>
-                )}
-              </tr>
-            ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -303,7 +307,6 @@ export function DesignLibraryPanel({
   snapshot: DemoSnapshot;
   transact: TransactFn;
 }) {
-  const isOwner = snapshot.user.role === "owner";
   const [designModal, setDesignModal] = useState<{ mode: "add" | "edit"; design?: Design } | null>(null);
   const [comboModal, setComboModal] = useState<{ design: Design; combo?: Combination } | null>(null);
 
@@ -316,11 +319,9 @@ export function DesignLibraryPanel({
         </div>
         <div className="table-tools">
           <span className="count-pill">{snapshot.designs.length} styles</span>
-          {isOwner && (
-            <Button variant="outline" className="button-muted small-outline" onClick={() => setDesignModal({ mode: "add" })}>
-              <Plus size={14} /> Add design
-            </Button>
-          )}
+          <Button variant="outline" className="button-muted small-outline" onClick={() => setDesignModal({ mode: "add" })}>
+            <Plus size={14} /> Add design
+          </Button>
         </div>
       </div>
 
@@ -343,16 +344,14 @@ export function DesignLibraryPanel({
                   </span>
                 </div>
               </div>
-              {isOwner && (
-                <div style={{ display: "flex", gap: "0.35rem", flexShrink: 0 }}>
-                  <button className="filter-button" style={{ whiteSpace: "nowrap" }} onClick={() => setDesignModal({ mode: "edit", design })}>
-                    <Edit3 size={13} /> Edit
-                  </button>
-                  <button className="filter-button" style={{ whiteSpace: "nowrap" }} onClick={() => setComboModal({ design })}>
-                    <Plus size={13} /> Combo
-                  </button>
-                </div>
-              )}
+              <div style={{ display: "flex", gap: "0.35rem", flexShrink: 0 }}>
+                <button className="filter-button" style={{ whiteSpace: "nowrap" }} onClick={() => setDesignModal({ mode: "edit", design })}>
+                  <Edit3 size={13} /> Edit
+                </button>
+                <button className="filter-button" style={{ whiteSpace: "nowrap" }} onClick={() => setComboModal({ design })}>
+                  <Plus size={13} /> Combo
+                </button>
+              </div>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", borderTop: "1px solid var(--border)", paddingTop: "0.6rem" }}>
@@ -364,11 +363,9 @@ export function DesignLibraryPanel({
                       ({combo.sizes.join(", ")})
                     </span>
                   </div>
-                  {isOwner && (
-                    <button className="text-action" onClick={() => setComboModal({ design, combo })}>
-                      Edit
-                    </button>
-                  )}
+                  <button className="text-action" onClick={() => setComboModal({ design, combo })}>
+                    Edit
+                  </button>
                 </div>
               ))}
             </div>

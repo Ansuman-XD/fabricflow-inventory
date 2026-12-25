@@ -22,7 +22,7 @@ export function BundlesTab({
   snapshot: DemoSnapshot;
   transact: TransactFn;
 }) {
-  const isOwner = snapshot.user.role === "owner";
+  const isOwner = true;
   const [creating, setCreating] = useState(false);
   const [assignBundleId, setAssignBundleId] = useState<string | null>(null);
   const unbundled = snapshot.garments.filter((g) => g.stage === "Awaiting Bundle" && !g.bundleId);
@@ -193,7 +193,7 @@ export function HoldQueueTab({
   snapshot: DemoSnapshot;
   transact: TransactFn;
 }) {
-  const isOwner = snapshot.user.role === "owner";
+  const isOwner = true;
   const held = snapshot.garments.filter((g) => Boolean(g.hold));
   const [resolving, setResolving] = useState<Garment | null>(null);
   const [source, setSource] = useState<"roll" | "remnant">("roll");

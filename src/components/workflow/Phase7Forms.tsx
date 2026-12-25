@@ -14,7 +14,7 @@ export function TaggingTab({
   transact: TransactFn;
   onGoToLabels: (lotId?: string) => void;
 }) {
-  const isOwner = snapshot.user.role === "owner";
+  const isOwner = true;
   const waiting = snapshot.garments.filter((g) => g.stage === "Tagging" && !g.hold);
   const [selected, setSelected] = useState<string[]>([]);
   const [lastTaggedCount, setLastTaggedCount] = useState(0);

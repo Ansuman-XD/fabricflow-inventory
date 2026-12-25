@@ -112,7 +112,7 @@ export function LayeringCuttingTab({
   snapshot: DemoSnapshot;
   transact: TransactFn;
 }) {
-  const isOwner = snapshot.user.role === "owner";
+  const isOwner = true;
   const [layerLot, setLayerLot] = useState<Lot | null>(null);
   const [cutLot, setCutLot] = useState<Lot | null>(null);
   const [patternsLot, setPatternsLot] = useState<Lot | null>(null);

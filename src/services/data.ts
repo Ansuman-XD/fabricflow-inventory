@@ -670,60 +670,50 @@ function stockByFabric(state: DemoStore, fabricId: string): number {
   return state.rolls.filter((roll) => roll.fabricId === fabricId && isRollUsable(roll)).reduce((sum, roll) => sum + roll.remainingMeters, 0);
 }
 
+export function entryLossValue(
+  entry: Pick<ProductionEntry, "lotId" | "wastageMeters">,
+  lots: Pick<Lot, "id" | "fabricIssues">[],
+  fabrics: Array<{ id: string; ratePerMeter?: number }>,
+): number {
+  const lot = lots.find((l) => l.id === entry.lotId);
+  const totalIssued = lot?.fabricIssues.reduce((s, fi) => s + fi.meters, 0) ?? 0;
+  const weightedRate =
+    totalIssued > 0 && lot
+      ? lot.fabricIssues.reduce(
+          (s, fi) => s + fi.meters * (fabrics.find((f) => f.id === fi.fabricId)?.ratePerMeter ?? 0),
+          0,
+        ) / totalIssued
+      : 0;
+  return money(entry.wastageMeters * weightedRate);
+}
+
 function makeSnapshot(state: DemoStore, user: DemoUser): DemoSnapshot {
   const owner = user.role === "owner";
-  const workerId = user.workerId;
-  const assignments = owner ? state.assignments : state.assignments.filter((assignment) => assignment.workerId === workerId);
-  const allowedLotIds = new Set(assignments.map((assignment) => assignment.lotId));
-  const lots = owner ? state.lots : state.lots.filter((lot) => allowedLotIds.has(lot.id));
-  const workerIds = new Set(owner ? state.workers.map((worker) => worker.id) : workerId ? [workerId] : []);
-  const pieces = owner ? state.pieces : state.pieces.filter((piece) => lots.some((lot) => lot.id === piece.lotId));
   return {
     user,
-    suppliers: owner ? state.suppliers : [],
-    fabrics: state.fabrics.map((fabric) => {
-      const stockMeters = stockByFabric(state, fabric.id);
-      return owner ? { ...fabric, stockMeters } : {
-        id: fabric.id,
-        name: fabric.name,
-        category: fabric.category,
-        pattern: fabric.pattern,
-        shade: fabric.shade,
-        type: fabric.type,
-        color: fabric.color,
-        gsm: fabric.gsm,
-        supplierId: fabric.supplierId,
-        lowStockThreshold: fabric.lowStockThreshold,
-        stockMeters,
-      };
-    }),
-    rolls: owner ? state.rolls : state.rolls.filter((roll) => lots.some((lot) => lot.fabricIssues.some((fi) => fi.fabricId === roll.fabricId))),
-    purchases: owner ? state.purchases : [],
+    suppliers: state.suppliers,
+    fabrics: state.fabrics.map((fabric) => ({ ...fabric, stockMeters: stockByFabric(state, fabric.id) })),
+    rolls: state.rolls,
+    purchases: state.purchases,
     materialCategories: state.materialCategories,
     accessories: state.accessories,
-    accessoryTransactions: owner ? state.accessoryTransactions : [],
-    designs: owner ? state.designs : state.designs.filter((design) => lots.some((lot) => lot.designId === design.id)),
-    lots,
-    garments: owner
-      ? state.garments
-      : (() => {
-          const ownBundles = state.bundles.filter((b) => assignments.some((a) => a.id === b.assignmentId));
-          const ownIds = new Set(ownBundles.flatMap((b) => b.garmentIds));
-          return state.garments.filter((g) => ownIds.has(g.id));
-        })(),
-    bundles: owner ? state.bundles : state.bundles.filter((b) => assignments.some((a) => a.id === b.assignmentId)),
-    qcAttempts: owner ? state.qcAttempts : [],
-    remnants: owner ? state.remnants : [],
-    workers: owner ? state.workers.map((worker) => ({ ...worker })) : state.workers.filter((worker) => workerIds.has(worker.id)).map((worker) => ({ id: worker.id, name: worker.name, phone: worker.phone, skill: worker.skill, joinedAt: worker.joinedAt })),
-    assignments,
-    productionEntries: owner ? state.productionEntries : state.productionEntries.filter((entry) => entry.workerId === workerId),
+    accessoryTransactions: state.accessoryTransactions,
+    designs: state.designs,
+    lots: state.lots,
+    garments: state.garments,
+    bundles: state.bundles,
+    qcAttempts: state.qcAttempts,
+    remnants: state.remnants,
+    workers: state.workers.map((worker) => ({ ...worker })),
+    assignments: state.assignments,
+    productionEntries: state.productionEntries,
     stores: state.stores,
-    pieces,
-    challans: owner ? state.challans : [],
-    productionHistory: owner ? state.productionHistory : state.productionHistory.filter((item) => item.workerId === workerId),
+    pieces: state.pieces,
+    challans: state.challans,
+    productionHistory: state.productionHistory,
     ...(owner ? { revenueHistory: state.revenueHistory } : {}),
     auditLog: owner ? state.auditLog : [],
-    openingStock: owner ? state.openingStock : [],
+    openingStock: state.openingStock,
   };
 }
 
@@ -758,7 +748,7 @@ export function addPurchase(input: {
   lines: { fabricId: string; rolls: number[] }[];
 }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   if (!state.suppliers.some((s) => s.id === input.supplierId)) throw new Error("Choose a valid supplier.");
   if (!input.invoiceNo.trim()) throw new Error("Enter an invoice number.");
   if (!input.lines.length) throw new Error("Add at least one fabric line.");
@@ -804,7 +794,7 @@ export function addPurchase(input: {
 
 export function addOpeningStock(input: { date: string; fabricId: string; meters: number }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const fabric = state.fabrics.find((item) => item.id === input.fabricId);
   if (!fabric || input.meters <= 0) throw new Error("Choose a fabric and enter a positive meter count.");
   const id = `OS-${String(state.sequence++).padStart(3, "0")}`;
@@ -834,7 +824,7 @@ export function inspectRoll(input: {
   notes?: string;
 }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const roll = state.rolls.find((r) => r.id === input.rollId);
   if (!roll) throw new Error("Thana not found.");
   if (roll.confirmedAt) throw new Error("This delivery has already been confirmed.");
@@ -868,7 +858,7 @@ export function inspectRoll(input: {
 
 export function confirmInspection(invoiceNo: string, supplierId: string): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const deliveryRolls = state.rolls.filter((r) => r.invoiceNo === invoiceNo && r.supplierId === supplierId);
   if (!deliveryRolls.length) throw new Error("Delivery not found.");
   const hasPending = deliveryRolls.some(
@@ -909,7 +899,7 @@ function issueFromRolls(state: DemoStore, fabricId: string, meters: number): str
 
 export function addSupplier(input: { name: string; city: string }): Supplier {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const name = input.name.trim();
   const city = input.city.trim();
   if (!name || !city) throw new Error("Enter both supplier name and city.");
@@ -927,7 +917,7 @@ export function addSupplier(input: { name: string; city: string }): Supplier {
 
 export function updateSupplier(input: { id: string; name: string; city: string }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const supplier = state.suppliers.find((s) => s.id === input.id);
   if (!supplier) throw new Error("Supplier not found.");
   const name = input.name.trim();
@@ -956,7 +946,7 @@ function validateFabricInput(state: DemoStore, input: { name: string; category: 
 
 export function addFabric(input: { name: string; category: string; pattern?: string; shade: string; type: string; color: string; gsm: number; supplierId: string; ratePerMeter: number; lowStockThreshold: number }): Fabric {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   validateFabricInput(state, input);
   const fabric: Fabric = {
     id: `F-${String(state.sequence++).padStart(2, "0")}`,
@@ -979,7 +969,7 @@ export function addFabric(input: { name: string; category: string; pattern?: str
 
 export function updateFabric(input: { id: string; name: string; category: string; pattern?: string; shade: string; type: string; color: string; gsm: number; supplierId: string; ratePerMeter: number; lowStockThreshold: number }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const fabric = state.fabrics.find((f) => f.id === input.id);
   if (!fabric) throw new Error("Fabric not found.");
   validateFabricInput(state, input);
@@ -1027,7 +1017,7 @@ export function createDesign(input: {
   trims?: DesignTrim[];
 }): Design {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const name = input.name.trim();
   const code = input.code.trim();
   const category = input.category.trim();
@@ -1073,7 +1063,7 @@ export function createDesign(input: {
 
 export function updateDesign(input: { id: string; name: string; code: string; category: string; consumption?: number; trims?: DesignTrim[] }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const design = state.designs.find((d) => d.id === input.id);
   if (!design) throw new Error("Design not found.");
   const name = input.name.trim();
@@ -1094,7 +1084,7 @@ export function updateDesign(input: { id: string; name: string; code: string; ca
 
 export function addCombination(input: { designId: string; code?: string; name: string; fabrics: CombinationFabric[]; sizes: string[] }): Combination {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const design = state.designs.find((d) => d.id === input.designId);
   if (!design) throw new Error("Design not found.");
   validateCombinationInput(state, input, true);
@@ -1121,7 +1111,7 @@ export function addCombination(input: { designId: string; code?: string; name: s
 
 export function updateCombination(input: { designId: string; combinationId: string; code?: string; name: string; fabrics: CombinationFabric[]; sizes: string[] }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const design = state.designs.find((d) => d.id === input.designId);
   if (!design) throw new Error("Design not found.");
   const combo = design.combinations.find((c) => c.id === input.combinationId);
@@ -1153,7 +1143,7 @@ export function createLot(input: {
   dueDate: string;
 }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const design = state.designs.find((item) => item.id === input.designId);
   if (!design) throw new Error("Choose a design.");
   const validLines = input.lines.filter((l) => l.quantity > 0);
@@ -1226,7 +1216,7 @@ export function startLayering(input: {
   markingNotes?: string;
 }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const lot = state.lots.find((l) => l.id === input.lotId);
   if (!lot) throw new Error("Work order not found.");
   if (lot.status !== "Planned") throw new Error("Layering can only start on a Planned work order.");
@@ -1293,7 +1283,7 @@ export function startLayering(input: {
 
 export function startCutting(lotId: string, patternsApplied: boolean): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const lot = state.lots.find((l) => l.id === lotId);
   if (!lot) throw new Error("Work order not found.");
   if (lot.status !== "In Layering") throw new Error("Cutting can only start from In Layering.");
@@ -1320,7 +1310,7 @@ export function completeCutting(input: {
   wastageMeters: number;
 }): Garment[] {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const lot = state.lots.find((l) => l.id === input.lotId);
   if (!lot) throw new Error("Work order not found.");
   if (lot.status !== "In Cutting") throw new Error("Lot must be In Cutting to complete cutting.");
@@ -1398,7 +1388,7 @@ export function createBundle(input: {
   quantity: number;
 }): Bundle {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const lot = state.lots.find((l) => l.id === input.lotId);
   if (!lot || lot.status === "Closed") throw new Error("Choose an open work order.");
   if (input.quantity <= 0) throw new Error("Bundle quantity must be greater than zero.");
@@ -1438,7 +1428,7 @@ export function createAssignment(input: {
   dueDate: string;
 }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const bundle = state.bundles.find((b) => b.id === input.bundleId);
   if (!bundle) throw new Error("Choose a bundle.");
   if (bundle.assignmentId) throw new Error(`Bundle ${bundle.id} is already assigned.`);
@@ -1500,13 +1490,6 @@ export function flagDefect(input: {
   const user = currentUser(state);
   const garment = state.garments.find((g) => g.id === input.garmentId);
   if (!garment) throw new Error("Garment not found.");
-  if (user.role === "staff") {
-    const bundle = state.bundles.find((b) => b.id === garment.bundleId);
-    const assignment = state.assignments.find((a) => a.id === bundle?.assignmentId);
-    if (!assignment || assignment.workerId !== user.workerId) {
-      throw new Error("You can only flag defects on your own assignments.");
-    }
-  }
   const resolvedFabricId =
     input.reason.toLowerCase().includes("fabric fault") || input.fabricId
       ? resolveGarmentFaultFabric(state, garment, input.fabricId)
@@ -1529,7 +1512,7 @@ export function resolveHold(input: {
   meters: number;
 }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const garment = state.garments.find((g) => g.id === input.garmentId);
   if (!garment || !garment.hold) throw new Error("Garment is not on hold.");
   const lot = state.lots.find((l) => l.id === garment.lotId);
@@ -1575,7 +1558,6 @@ export function recordProduction(
   const user = currentUser(state);
   const assignment = state.assignments.find((item) => item.id === input.assignmentId);
   if (!assignment) throw new Error("Choose one of your active assignments.");
-  if (user.role === "staff" && assignment.workerId !== user.workerId) throw new Error("You can only enter production for your own assignments.");
   const lot = state.lots.find((item) => item.id === assignment.lotId);
   const worker = state.workers.find((item) => item.id === assignment.workerId);
   if (!lot || !worker || lot.status === "Closed") throw new Error("This lot is locked or unavailable.");
@@ -1691,7 +1673,7 @@ export function createChallan(input: { storeId: string; serials: string[] }): st
 
 export function reconcileChallan(challanId: string, scannedSerials: string[]): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const challan = state.challans.find((item) => item.id === challanId);
   if (!challan) throw new Error("Select a dispatch to reconcile.");
   const scanned = new Set(scannedSerials.map((serial) => serial.trim()).filter((serial) => challan.serials.includes(serial)));
@@ -1706,17 +1688,17 @@ export function reconcileChallan(challanId: string, scannedSerials: string[]): v
 
 export function unlockClosedLot(lotId: string): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const lot = state.lots.find((item) => item.id === lotId);
   if (!lot || lot.status !== "Closed") throw new Error("Only a closed lot can be unlocked.");
   lot.status = "Completed";
-  audit(state, user, "Lot unlocked with owner approval", lot.id);
+  audit(state, user, "Lot unlocked", lot.id);
   persist(state);
 }
 
 export function addMaterialCategory(input: { name: string; parentId?: string }): MaterialCategory {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const name = input.name.trim();
   if (!name) throw new Error("Enter a category name.");
   const cat: MaterialCategory = {
@@ -1733,7 +1715,7 @@ export function addMaterialCategory(input: { name: string; parentId?: string }):
 
 export function updateMaterialCategory(input: { id: string; name: string; parentId?: string }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const cat = state.materialCategories.find((c) => c.id === input.id);
   if (!cat) throw new Error("Category not found.");
   const name = input.name.trim();
@@ -1747,7 +1729,7 @@ export function updateMaterialCategory(input: { id: string; name: string; parent
 
 export function retireMaterialCategory(id: string): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const cat = state.materialCategories.find((c) => c.id === id);
   if (!cat) throw new Error("Category not found.");
   cat.active = false;
@@ -1786,7 +1768,7 @@ export function addAccessory(input: {
   shade?: string;
 }): Accessory {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   if (input.quantity < 0) throw new Error("Quantity cannot be negative.");
   validateAccessoryFields(state, input);
   const acc: Accessory = {
@@ -1820,7 +1802,7 @@ export function updateAccessory(input: {
   shade?: string;
 }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const acc = state.accessories.find((a) => a.id === input.id);
   if (!acc) throw new Error("Accessory not found.");
   validateAccessoryFields(state, input);
@@ -1842,7 +1824,7 @@ export function updateAccessory(input: {
 
 export function retireAccessory(id: string): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const acc = state.accessories.find((a) => a.id === id);
   if (!acc) throw new Error("Accessory not found.");
   acc.active = false;
@@ -1858,7 +1840,7 @@ export function receiveAccessory(input: {
   date: string;
 }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const acc = state.accessories.find((a) => a.id === input.accessoryId);
   if (!acc) throw new Error("Accessory not found.");
   if (input.quantity <= 0) throw new Error("Received quantity must be greater than zero.");
@@ -1878,7 +1860,7 @@ export function receiveAccessory(input: {
 
 export function completeHemming(input: { garmentIds: string[]; workerId: string }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   if (!input.garmentIds.length) throw new Error("Select at least one garment.");
   const worker = state.workers.find((w) => w.id === input.workerId);
   if (!worker) throw new Error("Choose a worker.");
@@ -1954,7 +1936,7 @@ export function recordQc(input: {
   returnTo?: "Stitching" | "Hemming";
 }): QcAttempt {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const garment = state.garments.find((g) => g.id === input.garmentId);
   if (!garment) throw new Error("Garment not found.");
   if (garment.stage !== "Final QC") throw new Error(`Garment ${garment.id} is in ${garment.stage}, not Final QC.`);
@@ -2002,7 +1984,7 @@ export function recordQc(input: {
 
 export function completeRework(garmentId: string, workerId: string): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const garment = state.garments.find((g) => g.id === garmentId);
   if (!garment) throw new Error("Garment not found.");
   if (garment.stage !== "Stitching" || garment.reworkCount <= 0) {
@@ -2017,7 +1999,7 @@ export function completeRework(garmentId: string, workerId: string): void {
 
 export function completeIroning(input: { garmentIds: string[]; workerId: string; pressedAndFolded: boolean }): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   if (!input.garmentIds.length) throw new Error("Select at least one garment.");
   if (!input.pressedAndFolded) throw new Error("Confirm that garments are pressed and folded.");
   const worker = state.workers.find((w) => w.id === input.workerId);
@@ -2040,7 +2022,7 @@ export function completeIroning(input: { garmentIds: string[]; workerId: string;
 
 export function tagGarments(garmentIds: string[]): Piece[] {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   if (!garmentIds.length) throw new Error("Select at least one garment to tag.");
 
   const garments = garmentIds.map((id) => {
@@ -2095,7 +2077,7 @@ export function tagGarments(garmentIds: string[]): Piece[] {
 
 export function completeLot(lotId: string): number {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const lot = state.lots.find((item) => item.id === lotId);
   if (!lot || lot.status !== "In Progress") throw new Error("Only an In Progress lot can be completed.");
   const lotGarments = state.garments.filter((g) => g.lotId === lot.id);
@@ -2111,7 +2093,7 @@ export function completeLot(lotId: string): number {
 
 export function closeLot(lotId: string): void {
   const state = readStore();
-  const user = requireOwner(state);
+  const user = currentUser(state);
   const lot = state.lots.find((item) => item.id === lotId);
   if (!lot || lot.status !== "Completed") throw new Error("Only a completed lot can be closed.");
   lot.status = "Closed";

@@ -26,6 +26,7 @@ import {
   receiveAccessory,
   recordProduction,
   recordQc,
+  resetDemoData,
   resolveHold,
   retireAccessory,
   signIn,
@@ -666,13 +667,16 @@ describe("Phase 8: Full end-to-end workflow and security guards", () => {
     expect(challanId).toMatch(/^CH-/);
   });
 
-  it("enforces staff isolation (no rates, no lossValue, no other workers' assignments)", () => {
+  it("staff see everything except revenue", () => {
+    const ownerSnap = getDemoSnapshot()!;
     signIn("staff", "staff123");
     const snap = getDemoSnapshot()!;
     expect(snap.user.role).toBe("staff");
-    expect(snap.fabrics.every((f) => f.ratePerMeter === undefined)).toBe(true);
-    expect(snap.workers.every((w) => w.lossValue === undefined)).toBe(true);
-    expect(snap.assignments.every((a) => a.workerId === snap.user.workerId)).toBe(true);
+    expect(snap.revenueHistory).toBeUndefined();
+    expect(snap.fabrics.every((f) => typeof f.ratePerMeter === "number")).toBe(true);
+    expect(snap.workers.every((w) => typeof w.lossValue === "number")).toBe(true);
+    expect(snap.purchases.every((p) => typeof p.amount === "number")).toBe(true);
+    expect(snap.assignments).toHaveLength(ownerSnap.assignments.length);
   });
 });
 
@@ -773,11 +777,11 @@ describe("Workflow review fixes", () => {
     ).toThrow(/bundle/i);
   });
 
-  it("Item 14: staff only sees garments in their own bundles", () => {
+  it("Item 14: staff see the same garments as the owner", () => {
+    const ownerGarments = getDemoSnapshot()!.garments;
     signIn("staff", "staff123");
-    const snap = getDemoSnapshot()!;
-    const ownBundleGarmentIds = new Set(snap.bundles.flatMap((b) => b.garmentIds));
-    expect(snap.garments.every((g) => ownBundleGarmentIds.has(g.id))).toBe(true);
+    const staffGarments = getDemoSnapshot()!.garments;
+    expect(staffGarments).toHaveLength(ownerGarments.length);
   });
 
   it("Item 15: completeHemming across multiple lots records accessoryTransactions per lot", () => {
@@ -805,5 +809,110 @@ describe("Workflow review fixes", () => {
     const lotIds = new Set(newTxs.map((t) => t.lotId));
     expect(lotIds.has("LOT-26042")).toBe(true);
     expect(lotIds.has("LOT-26043")).toBe(true);
+  });
+});
+
+describe("Staff full workflow access", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    signIn("staff", "staff123");
+  });
+
+  it("1. staff can take a piece from start layering through tagging with no permission error", () => {
+    createLot({
+      designId: "D-01",
+      lines: [{ combinationId: "CB-01", size: "M", quantity: 1 }],
+      dueDate: "2026-12-31",
+    });
+    const lot = getDemoSnapshot()!.lots[0]!;
+    startLayering({
+      lotId: lot.id,
+      cuttingMasterId: "W-01",
+      issues: [{ source: "roll", sourceId: "R-001", meters: 2 }],
+    });
+    startCutting(lot.id, true);
+    const garments = completeCutting({
+      lotId: lot.id,
+      cut: [{ combinationId: "CB-01", size: "M", quantity: 1 }],
+      leftovers: [],
+      wastageMeters: 0,
+    });
+    const bundle = createBundle({ lotId: lot.id, combinationId: "CB-01", size: "M", quantity: 1 });
+    createAssignment({ bundleId: bundle.id, workerId: "W-02", metersGiven: 2, dueDate: "2026-12-31" });
+    recordProduction({
+      assignmentId: getDemoSnapshot()!.assignments[0]!.id,
+      piecesCompleted: 1,
+      defects: 0,
+      wastageMeters: 0,
+      wastageTag: "Measured",
+      returnedMeters: 0,
+      defectReason: "Other",
+      notes: "",
+      goodGarmentIds: [garments[0]!.id],
+      defectiveGarmentIds: [],
+    });
+    completeHemming({ garmentIds: [garments[0]!.id], workerId: "W-04" });
+    recordQc({
+      garmentId: garments[0]!.id,
+      inspectorId: "W-06",
+      checks: { stitching: true, looseThreads: true, buttonSecurity: true, sizingAccuracy: true, fabricDefects: true },
+      result: "Pass",
+    });
+    completeIroning({ garmentIds: [garments[0]!.id], workerId: "W-08", pressedAndFolded: true });
+    const pieces = tagGarments([garments[0]!.id]);
+    expect(pieces).toHaveLength(1);
+    expect(getDemoSnapshot()!.garments.find((g) => g.id === garments[0]!.id)?.stage).toBe("Finished");
+  });
+
+  it("2. staff can fail Final QC and complete rework", () => {
+    const qcGarment = getDemoSnapshot()!.garments.find((g) => g.stage === "Final QC")!;
+    recordQc({
+      garmentId: qcGarment.id,
+      inspectorId: "W-06",
+      checks: { stitching: false, looseThreads: true, buttonSecurity: true, sizingAccuracy: true, fabricDefects: true },
+      result: "Fail",
+      reasons: "Loose seam",
+      returnTo: "Stitching",
+    });
+    completeRework(qcGarment.id, "W-02");
+    expect(getDemoSnapshot()!.garments.find((g) => g.id === qcGarment.id)?.stage).toBe("Hemming");
+  });
+
+  it("3. staff can change a fabric rate and owner sees the new rate", () => {
+    const fab = getDemoSnapshot()!.fabrics.find((f) => f.id === "F-01")!;
+    updateFabric({
+      id: fab.id,
+      name: fab.name,
+      category: fab.category,
+      pattern: fab.pattern,
+      shade: fab.shade,
+      type: fab.type,
+      color: fab.color,
+      gsm: fab.gsm,
+      supplierId: fab.supplierId,
+      ratePerMeter: 999,
+      lowStockThreshold: fab.lowStockThreshold,
+    });
+    signIn("owner", "owner123");
+    expect(getDemoSnapshot()!.fabrics.find((f) => f.id === "F-01")?.ratePerMeter).toBe(999);
+  });
+
+  it("4. staff can record a purchase and both logins see the same amount", () => {
+    const rate = getDemoSnapshot()!.fabrics.find((f) => f.id === "F-01")!.ratePerMeter!;
+    addPurchase({
+      supplierId: "S-01",
+      invoiceNo: "INV-STAFF-1",
+      date: "2026-12-26",
+      lines: [{ fabricId: "F-01", rolls: [20, 30] }],
+    });
+    const staffAmount = getDemoSnapshot()!.purchases.find((p) => p.invoiceNo === "INV-STAFF-1")?.amount;
+    expect(staffAmount).toBe(50 * rate);
+    signIn("owner", "owner123");
+    const ownerAmount = getDemoSnapshot()!.purchases.find((p) => p.invoiceNo === "INV-STAFF-1")?.amount;
+    expect(ownerAmount).toBe(staffAmount);
+  });
+
+  it("5. resetDemoData still throws for staff", () => {
+    expect(() => resetDemoData()).toThrow(/owner only/i);
   });
 });

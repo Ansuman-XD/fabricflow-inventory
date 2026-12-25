@@ -28,7 +28,7 @@ export function FinalQcTab({
   snapshot: DemoSnapshot;
   transact: TransactFn;
 }) {
-  const isOwner = snapshot.user.role === "owner";
+  const isOwner = true;
   const waiting = snapshot.garments.filter((g) => g.stage === "Final QC" && !g.hold);
   const [selected, setSelected] = useState<string[]>([]);
   const [inspectorId, setInspectorId] = useState(snapshot.workers.find((w) => w.skill === "Quality check")?.id ?? snapshot.workers[0]?.id ?? "");
@@ -266,7 +266,7 @@ export function ReworkTab({
   snapshot: DemoSnapshot;
   transact: TransactFn;
 }) {
-  const isOwner = snapshot.user.role === "owner";
+  const isOwner = true;
   const reworkGarments = snapshot.garments.filter((g) => g.stage === "Stitching" && g.reworkCount > 0);
   const [workerId, setWorkerId] = useState(snapshot.workers[0]?.id ?? "");
 
@@ -329,7 +329,7 @@ export function IroningTab({
   snapshot: DemoSnapshot;
   transact: TransactFn;
 }) {
-  const isOwner = snapshot.user.role === "owner";
+  const isOwner = true;
   const waiting = snapshot.garments.filter((g) => g.stage === "Ironing" && !g.hold);
   const [selected, setSelected] = useState<string[]>([]);
   const [workerId, setWorkerId] = useState(snapshot.workers[0]?.id ?? "");
